@@ -472,7 +472,7 @@ class LauncherActivity : BaseActivity(), PreferenceFragmentCompat.OnPreferenceSt
             is MainMenuFragment -> SidebarTab.HOME
             is AboutFragment -> SidebarTab.ABOUT
             is LauncherPreferenceFragment -> SidebarTab.SETTINGS
-            is SearchModFragment, is ModVersionListFragment -> SidebarTab.MODS
+            is SearchModFragment, is ModVersionListFragment<*> -> SidebarTab.MODS
             is GamepadMapperFragment -> SidebarTab.CONTROLS
             is ProfileTypeSelectFragment,
             is ProfileEditorFragment,
