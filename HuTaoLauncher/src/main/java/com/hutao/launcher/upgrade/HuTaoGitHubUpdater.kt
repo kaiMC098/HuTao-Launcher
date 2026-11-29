@@ -1,0 +1,238 @@
+/*
+ * HuTao-launcher
+ * Copyright (C) 2025-2026 kaiMC098 & contributors
+ * Licensed under GNU GPLv3.
+ */
+
+package com.hutao.launcher.upgrade
+
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import androidx.core.content.FileProvider
+import androidx.core.net.toUri
+import com.hutao.launcher.BuildConfig
+import com.hutao.launcher.BuildKeys
+import com.hutao.launcher.path.GLOBAL_CLIENT
+import com.hutao.launcher.path.GLOBAL_JSON
+import com.hutao.launcher.path.URL_GITHUB_RELEASES
+import com.hutao.launcher.path.URL_GITHUB_RELEASES_LATEST
+import com.hutao.launcher.path.createOkHttpClientBuilder
+import com.hutao.launcher.path.createRequestBuilder
+import com.hutao.launcher.utils.logging.Logger
+import io.ktor.client.call.body
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import java.io.File
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+
+private const val TAG = "HuTaoGitHubUpdater"
+
+@Serializable
+data class GitHubReleaseDto(
+    @SerialName("tag_name")
+    val tagName: String,
+    @SerialName("name")
+    val name: String? = null,
+    @SerialName("body")
+    val body: String? = null,
+    @SerialName("published_at")
+    val publishedAt: String? = null,
+    @SerialName("html_url")
+    val htmlUrl: String? = null,
+    @SerialName("draft")
+    val draft: Boolean = false,
+    @SerialName("prerelease")
+    val prerelease: Boolean = false,
+    @SerialName("assets")
+    val assets: List<GitHubAssetDto> = emptyList()
+)
+
+@Serializable
+data class GitHubAssetDto(
+    @SerialName("name")
+    val name: String,
+    @SerialName("size")
+    val size: Long = 0L,
+    @SerialName("browser_download_url")
+    val browserDownloadUrl: String,
+    @SerialName("content_type")
+    val contentType: String? = null
+)
+
+object HuTaoGitHubUpdater {
+
+    private const val BASE_VERSION_CODE = 200090
+
+    sealed interface FetchResult {
+        data class Found(val release: GitHubReleaseDto, val remoteData: RemoteData) : FetchResult
+        data object NoReleases : FetchResult
+    }
+
+    suspend fun fetchLatestRelease(): FetchResult = withContext(Dispatchers.IO) {
+        val release: GitHubReleaseDto? = runCatching {
+            GLOBAL_CLIENT.get(URL_GITHUB_RELEASES_LATEST) {
+                header("Accept", "application/vnd.github+json")
+            }.body<GitHubReleaseDto>()
+        }.getOrElse { firstErr ->
+            Logger.warning(TAG, "/releases/latest unavailable (${firstErr.message}), falling back to /releases")
+            val releases = GLOBAL_CLIENT.get(URL_GITHUB_RELEASES) {
+                header("Accept", "application/vnd.github+json")
+            }.body<List<GitHubReleaseDto>>()
+            releases.firstOrNull { !it.draft }
+        }
+
+        if (release == null || release.draft) return@withContext FetchResult.NoReleases
+        FetchResult.Found(release, mapReleaseToRemoteData(release))
+    }
+
+    fun isNewerThanCurrent(release: GitHubReleaseDto, mapped: RemoteData): Boolean {
+        val currentTag = BuildKeys.RELEASE_TAG.trim()
+        val remoteTag = release.tagName.trim()
+
+        if (currentTag.isNotEmpty() && currentTag != "dev" && currentTag.equals(remoteTag, ignoreCase = true)) {
+            return false
+        }
+        if (mapped.code > BuildConfig.VERSION_CODE) {
+            return true
+        }
+        // Fallback: when CI publishes a release tag that differs from the installed non-dev release tag
+        return currentTag.isNotEmpty() && currentTag != "dev" && !currentTag.equals(remoteTag, ignoreCase = true)
+    }
+
+    private fun mapReleaseToRemoteData(release: GitHubReleaseDto): RemoteData {
+        val parsedCode = computeComparableVersionCode(release.tagName)
+        val apkAssets = release.assets
+            .filter { it.name.endsWith(".apk", ignoreCase = true) }
+            .map { asset ->
+                RemoteData.RemoteFile(
+                    fileName = asset.name,
+                    uri = asset.browserDownloadUrl,
+                    arch = detectArchFromAssetName(asset.name),
+                    size = asset.size
+                )
+            }
+
+        val releaseTitle = release.name?.takeIf { it.isNotBlank() } ?: release.tagName
+        val notes = buildString {
+            append("## ").append(releaseTitle).append("\n\n")
+            val bodyText = release.body?.trim().orEmpty()
+            if (bodyText.isNotEmpty()) {
+                append(bodyText)
+            } else {
+                append("New build published on GitHub Releases (`").append(release.tagName).append("`).")
+            }
+        }
+        val bodyEntry = RemoteData.RemoteBody(
+            language = Locale.getDefault().toLanguageTag(),
+            markdown = notes
+        )
+
+        return RemoteData(
+            code = parsedCode,
+            version = release.tagName.removePrefix("v"),
+            createdAt = release.publishedAt?.takeIf { it.isNotBlank() } ?: java.time.Instant.now().toString(),
+            files = apkAssets,
+            defaultBody = bodyEntry,
+            bodies = listOf(bodyEntry)
+        )
+    }
+
+    internal fun computeComparableVersionCode(tagName: String): Int {
+        val clean = tagName.trim()
+        Regex("""-b(\d+)""").find(clean)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { buildNum ->
+            return BASE_VERSION_CODE + buildNum
+        }
+        val semver = Regex("""^v?(\d+)\.(\d+)(?:\.(\d+))?""").find(clean)
+        if (semver != null) {
+            val major = semver.groupValues[1].toIntOrNull() ?: 2
+            val minor = semver.groupValues[2].toIntOrNull() ?: 9
+            val patch = semver.groupValues.getOrNull(3)?.toIntOrNull() ?: 0
+            return major * 100000 + minor * 10 + patch
+        }
+        return BASE_VERSION_CODE
+    }
+
+    private fun detectArchFromAssetName(name: String): RemoteData.RemoteFile.Arch {
+        val lower = name.lowercase(Locale.ROOT)
+        return when {
+            lower.contains("arm64-v8a") || lower.contains("arm64") -> RemoteData.RemoteFile.Arch.ARM64
+            lower.contains("armeabi-v7a") || lower.contains("armv7") || lower.contains("-arm") -> RemoteData.RemoteFile.Arch.ARM
+            lower.contains("x86_64") -> RemoteData.RemoteFile.Arch.X86_64
+            lower.contains("x86") -> RemoteData.RemoteFile.Arch.X86
+            else -> RemoteData.RemoteFile.Arch.ALL
+        }
+    }
+
+    suspend fun downloadApkToCache(
+        context: Context,
+        file: RemoteData.RemoteFile,
+        onProgress: (Float) -> Unit
+    ): File = withContext(Dispatchers.IO) {
+        val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
+        val targetFile = File(updatesDir, file.fileName)
+        val partFile = File(updatesDir, "${file.fileName}.part")
+
+        val client = createOkHttpClientBuilder {
+            callTimeout(5L, TimeUnit.MINUTES)
+            readTimeout(60L, TimeUnit.SECONDS)
+        }.build()
+
+        val request = createRequestBuilder(file.uri).build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw IllegalStateException("HTTP ${response.code} ${response.message}")
+            }
+            val body = response.body ?: throw IllegalStateException("Empty download body")
+            val totalBytes = body.contentLength().takeIf { it > 0L } ?: file.size
+            body.byteStream().use { input ->
+                partFile.outputStream().use { output ->
+                    val buffer = ByteArray(16 * 1024)
+                    var downloaded = 0L
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read == -1) break
+                        output.write(buffer, 0, read)
+                        downloaded += read
+                        if (totalBytes > 0L) {
+                            onProgress((downloaded.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f))
+                        }
+                    }
+                    output.flush()
+                }
+            }
+        }
+        if (targetFile.exists()) targetFile.delete()
+        check(partFile.renameTo(targetFile)) { "Failed to finalize APK file" }
+        onProgress(1f)
+        targetFile
+    }
+
+    fun installApk(context: Context, apkFile: File) {
+        if (!context.packageManager.canRequestPackageInstalls()) {
+            val permissionIntent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                "package:${context.packageName}".toUri()
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(permissionIntent)
+            return
+        }
+
+        val contentUri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.provider",
+            apkFile
+        )
+        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(contentUri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(installIntent)
+    }
+}

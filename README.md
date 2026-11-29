@@ -5,25 +5,22 @@
 <h1 align="center">🔥 HuTao-launcher</h1>
 
 <p align="center">
-  <strong>Trình khởi chạy Minecraft: Java Edition tối ưu cho Android với kiến trúc Kotlin + Rust, giao diện màn hình ngang (Landscape) phong cách Hu Tao thế hệ mới và tự động thông báo cập nhật từ GitHub Releases.</strong>
+  <strong>Trình khởi chạy Minecraft: Java Edition hiện đại cho Android — xây dựng trên kiến trúc Jetpack Compose Material 3 Expressive kế thừa từ Zalith Launcher 2 kết hợp lõi tối ưu hóa phần cứng bằng Rust (<code>libhutao_engine.so</code>) và tự động cập nhật qua GitHub Releases.</strong>
 </p>
 
 ---
 
 ## ✨ Giới thiệu
 
-**HuTao-launcher** được tách độc lập khỏi mã nguồn gốc (`com.hutao.launcher`), thiết kế lại toàn bộ trải nghiệm sang **màn hình ngang (`sensorLandscape`)** kết hợp ngôn ngữ **Kotlin** (Coroutines, ViewBinding, Jetpack Lifecycle) cho tầng giao diện/ứng dụng và lõi native **Rust** (`rust/crates/hutao_*`) cho hiệu năng đa nhân vượt trội.
+**HuTao-launcher** (`com.hutao.launcher`) tái cấu trúc toàn diện trải nghiệm launcher màn hình ngang trên Android theo chuẩn hiện đại:
 
-### Tính năng nổi bật
-* **Kiến trúc tối ưu Kotlin + Rust**:
-  * **Android / UI (`Kotlin`)**: Bất đồng bộ không chặn UI với Kotlin Coroutines, ViewBinding an toàn kiểu, và bộ thu thập thông số phần cứng trực tiếp (`SystemDiagnosticsHelper`).
-  * **Native Core (`Rust`: `hutao_core`, `hutao_ui`, `hutao_native`, `hutao_awt`, `hutao_hooks`)**: Khởi chạy OpenJDK, Input RingBuffer chống tràn, AWT Bridge hoàn chỉnh và tối ưu cụm nhân theo SoC (`MediaTek Dimensity`, `Qualcomm Snapdragon`, `Samsung Exynos`).
-* **Giao diện Landscape thế hệ mới**:
-  * Thanh điều hướng cố định bên trái (**Trang chủ**, **Hồ sơ**, **Mod**, **Điều khiển**, **Cài đặt**, **Giới thiệu**) cùng bảng điều khiển 2 cột, thẻ kính tùy biến, và hiệu ứng hạt Hu Tao.
-* **Trang Giới thiệu & Tự động cập nhật từ GitHub**:
-  * Theo dõi bản phát hành mới trên **GitHub Releases**, gửi thông báo hệ thống + hiển thị biểu ngữ cập nhật trong ứng dụng, hỗ trợ tải và cài đặt APK trực tiếp.
-* **Tự động build & phát hành trên GitHub Actions**:
-  * Mỗi lần đẩy code hoặc tạo tag mới, CI tự động biên dịch 4 ABI Rust + Kotlin/Android và phát hành `HuTao-launcher-*.apk` lên GitHub Releases.
+* **Giao diện Jetpack Compose + Material 3 Expressive (`HuTaoLauncher/`)**:
+  * Thiết kế màn hình chính 70/30 với thanh điều hướng trên, bảng lưới tính năng, thanh tác vụ kéo thả trái/phải, xem trước skin Minecraft 3D tương tác (`PetLib`), hiệu ứng hạt lửa Pyro **HuTao Embers**, và bảng màu mặc định **HuTao Pyro Crimson & Amber Gold**.
+  * Tách thư mục game độc lập theo phiên bản, trình tải Game / Mod / Modpack / Shader / ResourcePack / World, quản lý tài khoản + Wardrobe skin, Trình quản lý tệp tích hợp Sora Code Editor (`TextMate`), **Terracotta P2P** chơi mạng không cần server riêng, và **LayerController** tùy biến nút cảm ứng nâng cao.
+* **Động cơ Native Rust (`rust/crates/hutao_*` → `libhutao_engine.so`)**:
+  * Nhận diện dòng SoC (`MediaTek Dimensity`, `Qualcomm Snapdragon`, `Samsung Exynos`, `Google Tensor`), tối ưu hóa biến môi trường đồ họa và gắn luồng game lên cụm nhân hiệu năng cao (`Big-Core Affinity`), hiển thị thông số thời gian thực ngay trong màn hình **Giới thiệu**.
+* **Cập nhật tự động qua GitHub Releases**:
+  * Tự kiểm tra bản phát hành mới từ `kaiMC098/HuTao-Launcher`, gửi **thông báo hệ thống Android**, hiển thị huy hiệu cập nhật trên thanh TopBar và hỗ trợ tải xuống / cài đặt APK trực tiếp ngay trong ứng dụng.
 
 ---
 
@@ -31,23 +28,30 @@
 
 ```text
 HuTao-launcher/
-├── .github/workflows/build-apk.yml     # Build Rust 4 ABI, Kotlin/Android & tự động tạo GitHub Release
-├── assets/hutao_banner.png             # Banner HuTao-launcher
-├── app/                                # Module Android (package com.hutao.launcher)
+├── .github/workflows/build-apk.yml   # CI/CD: biên dịch Rust 4 ABI + PetLib + LWJGL + Android APK & phát hành GitHub Release
+├── HuTaoLauncher/                    # Ứng dụng chính (Kotlin / Jetpack Compose / JNI NDK)
 │   └── src/main/java/com/hutao/launcher/
-│       ├── LauncherActivity.kt         # Shell màn hình ngang & thanh điều hướng trái
-│       ├── fragments/MainMenuFragment.kt
-│       ├── rust/HuTaoNativeBridge.kt   # Cầu nối Kotlin <-> Rust JNI
-│       ├── ui/AboutFragment.kt         # Trang Giới thiệu & thông số hệ thống
-│       └── updater/                    # GitHubUpdateManager & trình cài APK
-└── rust/crates/
-    ├── hutao_core/                     # Xác thực, Profile, Modrinth & phân loại SoC
-    ├── hutao_ui/                       # Trạng thái giao diện & bảng màu
-    ├── hutao_native/                   # OpenJDK launcher, Input RingBuffer & EGL/OSMesa
-    ├── hutao_awt/                      # Cầu nối Dalvik <-> HotSpot AWT/Caciocavallo
-    └── hutao_hooks/                    # Linker hook & nạp driver Vulkan Turnip
+│       ├── rust/                     # HuTaoNativeBridge & SystemDiagnosticsHelper (JNI <-> libhutao_engine.so)
+│       ├── upgrade/                  # HuTaoGitHubUpdater (GitHub Releases API + cài APK qua FileProvider)
+│       ├── notification/             # Kênh & thông báo cập nhật ứng dụng Android
+│       └── ui/                       # Compose screens, Pyro Flame theme, HuTao Embers particle engine
+├── PetLib/                           # Mô hình nhân vật 3D tương tác (Kotlin + Rust JNI)
+├── LayerController/                  # Hệ thống bố cục nút điều khiển ảo nâng cao
+├── Terracotta/                       # Kết nối P2P Multiplayer (TerracottaVPNService)
+├── CardGrid/                         # Bố cục thẻ màn hình chính 70/30
+├── ColorPicker/                      # Bộ chọn màu Material 3
+├── Guide/                            # Hệ thống hướng dẫn tương tác
+├── InputMap/                         # Ánh xạ phím GLFW / Android / Gamepad
+├── LWJGL/                            # Các module LWJGL 3.3.3 / 3.4.1 & bản vá trỏ chuột
+└── rust/crates/                      # Không gian làm việc Rust (hutao_core, hutao_ui, hutao_native -> libhutao_engine.so)
 ```
+
+---
 
 ## 📜 Giấy phép & Ghi công
 
-Phát hành theo giấy phép **GNU GPLv3 / LGPLv3** (xem tệp `LICENSE`). Phát triển độc lập dưới thương hiệu **HuTao-launcher** trên nền công nghệ mã nguồn mở (OpenJDK, LWJGL3, Caciocavallo, GL4ES, Mesa Turnip).
+Phát hành theo giấy phép **GNU GPLv3** (xem tệp [LICENSE](LICENSE)).
+
+Ghi nhận và tri ân các dự án mã nguồn mở nền tảng:
+* **[Zalith Launcher 2](https://github.com/ZalithLauncher/ZalithLauncher2)** (MovTery & contributors) — Kiến trúc Jetpack Compose Material 3 và hệ sinh thái module cốt lõi.
+* **PojavLauncher**, **FoldCraftLauncher (FCL)**, **HMCL**, **Terracotta**, **Modrinth App**, **Sora Editor**, **OpenJDK**, **LWJGL**.

@@ -136,8 +136,7 @@ pub fn apply_soc_runtime_optimizations() -> SocProfile {
 
 /// Ghim luồng dựng hình vào toàn bộ cụm nhân Big & Prime (xung nhịp >= 80% nhân mạnh nhất)
 /// Giúp Dimensity 7000/8000/9000 & Snapdragon đa nhân tải chunk mượt mà hơn
-#[no_mangle]
-pub extern "C" fn bigcore_set_cluster_affinity() {
+fn hutao_set_cluster_affinity() {
     let threshold_pct = DETECTED_SOC
         .lock()
         .map(|p| p.big_core_freq_threshold_pct as u64)
@@ -202,7 +201,7 @@ pub extern "system" fn Java_com_hutao_launcher_rust_HuTaoNativeBridge_nativeAppl
     _class: JClass,
 ) -> jstring {
     let profile = apply_soc_runtime_optimizations();
-    bigcore_set_cluster_affinity();
+    hutao_set_cluster_affinity();
     let json = serde_json::to_string(&profile).unwrap_or_else(|_| "{}".into());
     env.new_string(json)
         .map(|s| s.into_raw())

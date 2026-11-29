@@ -4,8 +4,6 @@ members = [
     "crates/hutao_core",
     "crates/hutao_ui",
     "crates/hutao_native",
-    "crates/hutao_awt",
-    "crates/hutao_hooks",
 ]
 
 [workspace.package]
