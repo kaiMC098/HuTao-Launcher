@@ -417,7 +417,7 @@ private fun JavaRuntimeItem(
                         )
                     }
                     runtime.arch?.let { arch ->
-                        val compatible = ZLApplication.DEVICE_ARCHITECTURE == Architecture.archAsInt(arch)
+                        val compatible = HuTaoApplication.DEVICE_ARCHITECTURE == Architecture.archAsInt(arch)
                         Text(
                             text = arch.takeIf {
                                 compatible

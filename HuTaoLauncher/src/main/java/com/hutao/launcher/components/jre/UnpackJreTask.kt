@@ -88,7 +88,7 @@ class UnpackJreTask(
         }
     }
 
-    private fun getRuntimeByArch() = "bin-" + Architecture.archAsString(ZLApplication.DEVICE_ARCHITECTURE) + ".tar.xz"
+    private fun getRuntimeByArch() = "bin-" + Architecture.archAsString(HuTaoApplication.DEVICE_ARCHITECTURE) + ".tar.xz"
 
     override suspend fun run() {
         runCatching {

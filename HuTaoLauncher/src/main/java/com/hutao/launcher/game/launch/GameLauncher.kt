@@ -332,7 +332,7 @@ class GameLauncher(
 
         appendTitle("Launch Minecraft")
         appendInfo("Launcher version: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-        appendInfo("Architecture: ${Architecture.archAsString(ZLApplication.DEVICE_ARCHITECTURE)}")
+        appendInfo("Architecture: ${Architecture.archAsString(HuTaoApplication.DEVICE_ARCHITECTURE)}")
         appendInfo("Device model: ${Build.MANUFACTURER}, ${Build.MODEL}")
         appendInfo("API version: ${Build.VERSION.SDK_INT}")
         appendInfo("Renderer: ${renderer.getRendererName()}")

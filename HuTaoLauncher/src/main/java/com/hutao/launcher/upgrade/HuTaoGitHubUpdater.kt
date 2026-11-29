@@ -178,9 +178,9 @@ object HuTaoGitHubUpdater {
         val targetFile = File(updatesDir, file.fileName)
         val partFile = File(updatesDir, "${file.fileName}.part")
 
-        val client = createOkHttpClientBuilder {
-            callTimeout(5L, TimeUnit.MINUTES)
-            readTimeout(60L, TimeUnit.SECONDS)
+        val client = createOkHttpClientBuilder { builder ->
+            builder.callTimeout(5L, TimeUnit.MINUTES)
+            builder.readTimeout(60L, TimeUnit.SECONDS)
         }.build()
 
         val request = createRequestBuilder(file.uri).build()
