@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app2="http://schemas.android.com/apk/res-auto">
+
+    <com.hutao.launcher.prefs.BackButtonPreference/>
+
+    <PreferenceCategory android:title="@string/preference_category_java_tweaks">
+        <Preference
+            android:key="install_jre"
+            android:persistent="false"
+            android:summary="@string/multirt_subtitle"
+            android:title="@string/multirt_title"/>
+
+        <androidx.preference.EditTextPreference
+            android:dialogTitle="@string/mcl_setting_title_javaargs"
+
+            android:key="javaArgs"
+            android:singleLine="true"
+            android:summary="@string/mcl_setting_subtitle_javaargs"
+            android:title="@string/mcl_setting_title_javaargs" />
+
+        <com.hutao.launcher.prefs.CustomSeekBarPreference
+            android:key="allocation"
+
+            android:summary="@string/mcl_memory_allocation_subtitle"
+            android:title="@string/mcl_memory_allocation"
+            app2:showSeekBarValue="true"
+            app2:min="@integer/memory_seekbar_min"
+            app2:seekBarIncrement="@integer/memory_seekbar_increment"
+            app2:selectable="false"/>
+
+        <Preference
+            android:key="smart_ram_suggest"
+            android:persistent="false"
+            android:title="Gợi ý RAM tối ưu theo máy"
+            android:summary="Tự động đặt mức phân bổ RAM an toàn để hạn chế văng game (OOM)" />
+
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="auto_gc"
+            android:title="Tối ưu bộ thu gom rác (Auto GC)"
+            android:summary="Tự động bật G1GC mượt cho Java 8, 17, 21 và 25" />
+
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="java_sandbox"
+            android:summary="@string/mcl_setting_java_sandbox_subtitle"
+            android:title="@string/mcl_setting_java_sandbox" />
+
+    </PreferenceCategory>
+
+
+</PreferenceScreen>

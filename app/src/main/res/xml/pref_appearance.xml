@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app2="http://schemas.android.com/apk/res-auto">
+
+    <com.hutao.launcher.prefs.BackButtonPreference/>
+
+    <PreferenceCategory android:title="Chủ đề &amp; Màu sắc (Zalith2)">
+        <androidx.preference.ListPreference
+            android:key="hutao_ui_color_theme"
+            android:title="Chủ đề màu sắc"
+            android:defaultValue="hutao_crimson"
+            android:entries="@array/hutao_color_theme_names"
+            android:entryValues="@array/hutao_color_theme_values"
+            android:icon="@drawable/ic_hutao_mods_palette"
+            app2:useSimpleSummaryProvider="true" />
+
+        <Preference
+            android:key="hutao_ui_pick_custom_color"
+            android:persistent="false"
+            android:title="Bảng chọn màu tùy chỉnh (Hex / HSV)"
+            android:summary="Chọn màu chủ đạo bất kỳ giống bộ chọn màu của ZalithLauncher 2" />
+
+        <androidx.preference.ListPreference
+            android:key="hutao_ui_corner_style"
+            android:title="Độ bo góc thẻ giao diện"
+            android:defaultValue="zalith"
+            android:entries="@array/hutao_corner_style_names"
+            android:entryValues="@array/hutao_corner_style_values"
+            app2:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Hình nền &amp; Kính mờ (Glassmorphism)">
+        <Preference
+            android:key="hutao_ui_pick_background"
+            android:persistent="false"
+            android:title="Chọn ảnh nền tùy chỉnh"
+            android:summary="Chọn ảnh Hu Tao hoặc hình nền yêu thích từ thư viện máy"
+            android:icon="@drawable/ic_setting_video" />
+
+        <Preference
+            android:key="hutao_ui_clear_background"
+            android:persistent="false"
+            android:title="Xóa ảnh nền tùy chỉnh"
+            android:summary="Quay về nền chuyển sắc Hu Tao Wangsheng mặc định" />
+
+        <com.hutao.launcher.prefs.CustomSeekBarPreference
+            android:key="hutao_ui_bg_blur"
+            android:title="Độ mờ ảnh nền (Background Blur)"
+            android:summary="Làm mờ ảnh nền để chữ và các thẻ nổi bật hơn"
+            android:defaultValue="0"
+            android:max="25"
+            app2:min="0"
+            app2:seekBarIncrement="1"
+            app2:showSeekBarValue="true"
+            app2:selectable="false" />
+
+        <com.hutao.launcher.prefs.CustomSeekBarPreference
+            android:key="hutao_ui_bg_opacity"
+            android:title="Độ tối lớp phủ nền"
+            android:summary="Điều chỉnh độ tối phủ lên ảnh nền (0% sáng nhất – 95% tối nhất)"
+            android:defaultValue="42"
+            android:max="95"
+            app2:min="0"
+            app2:seekBarIncrement="5"
+            app2:showSeekBarValue="true"
+            app2:selectable="false" />
+
+        <com.hutao.launcher.prefs.CustomSeekBarPreference
+            android:key="hutao_ui_card_opacity"
+            android:title="Độ trong suốt thẻ kính (Card Opacity)"
+            android:summary="Giảm độ đục để nhìn xuyên qua các thẻ giao diện giống Zalith2"
+            android:defaultValue="82"
+            android:max="100"
+            app2:min="35"
+            app2:seekBarIncrement="5"
+            app2:showSeekBarValue="true"
+            app2:selectable="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="Hiệu ứng &amp; Bố cục màn hình chính">
+        <androidx.preference.ListPreference
+            android:key="hutao_ui_ambient_effect"
+            android:title="Hiệu ứng hạt nền (Ambient / Festival)"
+            android:defaultValue="hutao_embers"
+            android:entries="@array/hutao_ambient_effect_names"
+            android:entryValues="@array/hutao_ambient_effect_values"
+            app2:useSimpleSummaryProvider="true" />
+
+        <androidx.preference.SwitchPreferenceCompat
+            android:key="hutao_ui_fullscreen"
+            android:defaultValue="false"
+            android:title="Chế độ toàn màn hình (Immersive)"
+            android:summary="Ẩn thanh trạng thái và thanh điều hướng giống ZalithLauncher 2" />
+
+        <androidx.preference.SwitchPreferenceCompat
+            android:key="hutao_ui_swap_anim"
+            android:defaultValue="true"
+            android:title="Hiệu ứng chuyển trang mượt"
+            android:summary="Bật hiệu ứng trượt &amp; mờ khi chuyển giữa các màn hình" />
+
+        <androidx.preference.EditTextPreference
+            android:key="hutao_ui_welcome_text"
+            android:title="Dòng chào mừng trên ảnh Hu Tao"
+            android:dialogTitle="Nhập dòng chào mừng"
+            android:defaultValue="Welcome back, Traveler!"
+            android:singleLine="true"
+            app2:useSimpleSummaryProvider="true" />
+
+        <androidx.preference.SwitchPreferenceCompat
+            android:key="hutao_ui_show_chips"
+            android:defaultValue="true"
+            android:title="Hiển thị Chip Renderer &amp; JRE trên ảnh nền"
+            android:summary="Hiển thị nhanh trình kết xuất đang chọn và số bộ Java sẵn sàng" />
+
+        <androidx.preference.SwitchPreferenceCompat
+            android:key="hutao_ui_show_memory"
+            android:defaultValue="true"
+            android:title="Hiển thị thẻ Memory, SoC &amp; Dọn Cache"
+            android:summary="Theo dõi RAM trống và dọn cache nhanh ngay màn hình chính" />
+
+        <androidx.preference.SwitchPreferenceCompat
+            android:key="hutao_ui_show_rust_bar"
+            android:defaultValue="true"
+            android:title="Hiển thị thanh trạng thái lõi Rust"
+            android:summary="Hiện dòng trạng thái nạp jniLibs ở đáy màn hình chính" />
+
+        <Preference
+            android:key="hutao_ui_reset_all"
+            android:persistent="false"
+            android:title="Khôi phục giao diện mặc định HuTao"
+            android:summary="Đưa toàn bộ màu sắc, ảnh nền và hiệu ứng về mặc định" />
+    </PreferenceCategory>
+</PreferenceScreen>

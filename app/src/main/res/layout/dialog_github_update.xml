@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="@dimen/_14sdp">
+
+    <TextView
+        android:id="@+id/update_version_summary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/noto_sans_bold"
+        android:textColor="@color/hutao_amber_gold"
+        android:textSize="@dimen/_11ssp" />
+
+    <TextView
+        android:id="@+id/update_asset_info"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/_4sdp"
+        android:textColor="@color/secondary_text"
+        android:textSize="@dimen/_9ssp" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_110sdp"
+        android:layout_marginTop="@dimen/_8sdp"
+        android:background="@drawable/hutao_panel_card_bg"
+        android:padding="@dimen/_8sdp">
+
+        <TextView
+            android:id="@+id/update_release_notes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/primary_text"
+            android:textSize="@dimen/_9ssp" />
+    </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/update_download_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/_10sdp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/update_download_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/noto_sans_bold"
+            android:textColor="@color/primary_text"
+            android:textSize="@dimen/_9ssp" />
+
+        <ProgressBar
+            android:id="@+id/update_download_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_8sdp"
+            android:layout_marginTop="@dimen/_4sdp"
+            android:max="100"
+            android:progressDrawable="@drawable/hutao_memory_progress" />
+    </LinearLayout>
+
+</LinearLayout>

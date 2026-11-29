@@ -1,0 +1,449 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background_app">
+
+    <ImageView
+        android:id="@+id/hutao_custom_bg_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:src="@drawable/hutao_launcher_bg" />
+
+    <View
+        android:id="@+id/hutao_bg_dim_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#40210709" />
+
+    <com.hutao.launcher.ui.HuTaoAmbientView
+        android:id="@+id/hutao_ambient_view"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <!-- LEFT LANDSCAPE NAVIGATION SIDEBAR -->
+        <LinearLayout
+            android:id="@+id/hutao_left_sidebar"
+            android:layout_width="@dimen/_138sdp"
+            android:layout_height="match_parent"
+            android:background="@drawable/hutao_sidebar_bg"
+            android:elevation="8dp"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/_7sdp"
+            android:paddingVertical="@dimen/_7sdp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <!-- Brand Header -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="@dimen/_3sdp"
+                android:paddingBottom="@dimen/_5sdp">
+
+                <ImageView
+                    android:layout_width="@dimen/_24sdp"
+                    android:layout_height="@dimen/_24sdp"
+                    android:contentDescription="@string/app_short_name"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_hutao_avatar" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_6sdp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/noto_sans_bold"
+                        android:maxLines="1"
+                        android:text="@string/app_short_name"
+                        android:textColor="@color/primary_text"
+                        android:textSize="@dimen/_10ssp" />
+
+                    <TextView
+                        android:id="@+id/hutao_version_subtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="Kotlin • Rust"
+                        android:textColor="@color/hutao_amber_gold"
+                        android:textSize="@dimen/_7ssp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginBottom="@dimen/_4sdp"
+                android:background="@color/divider" />
+
+            <!-- Scrollable Navigation Tabs -->
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:id="@+id/nav_home"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/_31sdp"
+                        android:layout_marginBottom="@dimen/_3sdp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="@dimen/_8sdp">
+
+                        <ImageView
+                            android:layout_width="@dimen/_15sdp"
+                            android:layout_height="@dimen/_15sdp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_menu_home" />
+
+                        <TextView
+                            android:id="@+id/nav_home_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/_7sdp"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/noto_sans_bold"
+                            android:maxLines="1"
+                            android:text="@string/nav_home"
+                            android:textColor="@color/primary_text"
+                            android:textSize="@dimen/_9ssp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/nav_profiles"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/_31sdp"
+                        android:layout_marginBottom="@dimen/_3sdp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="@dimen/_8sdp">
+
+                        <ImageView
+                            android:layout_width="@dimen/_15sdp"
+                            android:layout_height="@dimen/_15sdp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_hutao_profiles" />
+
+                        <TextView
+                            android:id="@+id/nav_profiles_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/_7sdp"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/noto_sans_bold"
+                            android:maxLines="1"
+                            android:text="@string/nav_profiles"
+                            android:textColor="@color/primary_text"
+                            android:textSize="@dimen/_9ssp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/nav_mods"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/_31sdp"
+                        android:layout_marginBottom="@dimen/_3sdp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="@dimen/_8sdp">
+
+                        <ImageView
+                            android:layout_width="@dimen/_15sdp"
+                            android:layout_height="@dimen/_15sdp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_hutao_mods_palette" />
+
+                        <TextView
+                            android:id="@+id/nav_mods_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/_7sdp"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/noto_sans_bold"
+                            android:maxLines="1"
+                            android:text="@string/nav_mods"
+                            android:textColor="@color/primary_text"
+                            android:textSize="@dimen/_9ssp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/nav_controls"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/_31sdp"
+                        android:layout_marginBottom="@dimen/_3sdp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="@dimen/_8sdp">
+
+                        <ImageView
+                            android:layout_width="@dimen/_15sdp"
+                            android:layout_height="@dimen/_15sdp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_menu_custom_controls" />
+
+                        <TextView
+                            android:id="@+id/nav_controls_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/_7sdp"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/noto_sans_bold"
+                            android:maxLines="1"
+                            android:text="@string/nav_controls"
+                            android:textColor="@color/primary_text"
+                            android:textSize="@dimen/_9ssp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/nav_settings"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/_31sdp"
+                        android:layout_marginBottom="@dimen/_3sdp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="@dimen/_8sdp">
+
+                        <ImageView
+                            android:layout_width="@dimen/_15sdp"
+                            android:layout_height="@dimen/_15sdp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_hutao_java_gear" />
+
+                        <TextView
+                            android:id="@+id/nav_settings_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/_7sdp"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/noto_sans_bold"
+                            android:maxLines="1"
+                            android:text="@string/nav_settings"
+                            android:textColor="@color/primary_text"
+                            android:textSize="@dimen/_9ssp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/nav_about"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/_31sdp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="@dimen/_8sdp">
+
+                        <ImageView
+                            android:layout_width="@dimen/_15sdp"
+                            android:layout_height="@dimen/_15sdp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_hutao_info" />
+
+                        <TextView
+                            android:id="@+id/nav_about_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/_7sdp"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/noto_sans_bold"
+                            android:maxLines="1"
+                            android:text="@string/nav_about"
+                            android:textColor="@color/primary_text"
+                            android:textSize="@dimen/_9ssp" />
+
+                        <View
+                            android:id="@+id/nav_about_update_dot"
+                            android:layout_width="@dimen/_7sdp"
+                            android:layout_height="@dimen/_7sdp"
+                            android:background="@drawable/hutao_update_dot"
+                            android:visibility="gone" />
+                    </LinearLayout>
+                </LinearLayout>
+            </ScrollView>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginVertical="@dimen/_4sdp"
+                android:background="@color/divider" />
+
+            <!-- Compact Account Switcher inside Sidebar -->
+            <com.hutao.launcher.widgets.mcgui.mcAccountSpinner
+                android:id="@+id/account_spinner"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_27sdp"
+                android:background="@drawable/hutao_account_pill_bg"
+                android:dropDownWidth="@dimen/_200sdp"
+                android:dropDownVerticalOffset="@dimen/_30sdp" />
+
+            <!-- Bottom Quick Actions Row -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_5sdp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/github_top_button"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/_26sdp"
+                    android:layout_weight="1"
+                    android:background="@drawable/hutao_social_circle_bg"
+                    android:contentDescription="GitHub"
+                    android:padding="@dimen/_5sdp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_hutao_github" />
+
+                <ImageButton
+                    android:id="@+id/discord_top_button"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/_26sdp"
+                    android:layout_marginStart="@dimen/_4sdp"
+                    android:layout_weight="1"
+                    android:background="@drawable/hutao_social_circle_bg"
+                    android:contentDescription="@string/mcl_button_discord"
+                    android:padding="@dimen/_5sdp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_hutao_discord_white" />
+
+                <ImageButton
+                    android:id="@+id/theme_top_button"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/_26sdp"
+                    android:layout_marginStart="@dimen/_4sdp"
+                    android:layout_weight="1"
+                    android:background="@drawable/hutao_social_circle_bg"
+                    android:contentDescription="@string/nav_appearance"
+                    android:padding="@dimen/_5sdp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_hutao_mods_palette" />
+
+                <ImageButton
+                    android:id="@+id/setting_button"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/_26sdp"
+                    android:layout_marginStart="@dimen/_4sdp"
+                    android:layout_weight="1"
+                    android:background="@drawable/hutao_social_circle_bg"
+                    android:contentDescription="@string/mcl_options"
+                    android:padding="@dimen/_5sdp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_hutao_java_gear" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- In-App GitHub Update Notification Banner (hidden unless update available) -->
+        <LinearLayout
+            android:id="@+id/hutao_update_banner"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/_8sdp"
+            android:layout_marginTop="@dimen/_6sdp"
+            android:background="@drawable/hutao_update_pill_bg"
+            android:clickable="true"
+            android:elevation="5dp"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/_10sdp"
+            android:paddingVertical="@dimen/_5sdp"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@id/hutao_left_sidebar"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <ImageView
+                android:layout_width="@dimen/_16sdp"
+                android:layout_height="@dimen/_16sdp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_hutao_update" />
+
+            <TextView
+                android:id="@+id/hutao_update_banner_text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="@dimen/_7sdp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:fontFamily="@font/noto_sans_bold"
+                android:maxLines="1"
+                android:text="Có bản cập nhật mới từ GitHub!"
+                android:textColor="@color/primary_text"
+                android:textSize="@dimen/_9ssp" />
+
+            <TextView
+                android:id="@+id/hutao_update_banner_action"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/hutao_status_chip_bg"
+                android:fontFamily="@font/noto_sans_bold"
+                android:paddingHorizontal="@dimen/_7sdp"
+                android:paddingVertical="@dimen/_2sdp"
+                android:text="@string/update_banner_cta"
+                android:textColor="@color/hutao_amber_gold"
+                android:textSize="@dimen/_8ssp" />
+
+            <ImageButton
+                android:id="@+id/hutao_update_banner_close"
+                android:layout_width="@dimen/_20sdp"
+                android:layout_height="@dimen/_20sdp"
+                android:layout_marginStart="@dimen/_4sdp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@android:string/cancel"
+                android:src="@android:drawable/ic_menu_close_clear_cancel"
+                android:tint="@color/primary_text" />
+        </LinearLayout>
+
+        <!-- Main Fragment Stage -->
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/container_fragment"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            app:layout_constraintBottom_toTopOf="@+id/progress_layout"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@id/hutao_left_sidebar"
+            app:layout_constraintTop_toBottomOf="@+id/hutao_update_banner" />
+
+        <com.hutao.launcher.widgets.mcgui.ProgressLayout
+            android:id="@+id/progress_layout"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@id/hutao_left_sidebar" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</FrameLayout>

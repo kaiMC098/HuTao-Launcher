@@ -1,0 +1,461 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/fragment_menu_main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent">
+
+    <!-- LEFT (~57%): Hero Art Card + Quick Action Grid + Live Telemetry -->
+    <ScrollView
+        android:id="@+id/hutao_left_dashboard"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="@dimen/_8sdp"
+        android:layout_marginTop="@dimen/_6sdp"
+        android:layout_marginEnd="@dimen/_5sdp"
+        android:layout_marginBottom="@dimen/_4sdp"
+        android:scrollbars="none"
+        app:layout_constraintBottom_toTopOf="@id/hutao_rust_status_bar"
+        app:layout_constraintEnd_toStartOf="@id/hutao_right_launch_dock"
+        app:layout_constraintHorizontal_weight="1.36"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Hu Tao Hero Art Card with Scrim & Live Status Chips -->
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:id="@+id/hutao_hero_container"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_112sdp">
+
+                <ImageView
+                    android:id="@+id/hutao_hero_image"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/app_short_name"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/hutao_hero_card_art" />
+
+                <View
+                    android:id="@+id/hutao_hero_scrim"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+                <TextView
+                    android:id="@+id/hutao_renderer_chip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/_6sdp"
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:background="@drawable/hutao_status_chip_bg"
+                    android:fontFamily="@font/noto_sans_bold"
+                    android:paddingHorizontal="@dimen/_7sdp"
+                    android:paddingVertical="@dimen/_2sdp"
+                    android:text="Renderer: GL4ES"
+                    android:textColor="@color/hutao_amber_gold"
+                    android:textSize="@dimen/_7ssp"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <TextView
+                    android:id="@+id/hutao_jre_chip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_6sdp"
+                    android:layout_marginEnd="@dimen/_6sdp"
+                    android:background="@drawable/hutao_status_chip_bg"
+                    android:fontFamily="@font/noto_sans_bold"
+                    android:paddingHorizontal="@dimen/_7sdp"
+                    android:paddingVertical="@dimen/_2sdp"
+                    android:text="JRE Ready: 4"
+                    android:textColor="@color/primary_text"
+                    android:textSize="@dimen/_7ssp"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <TextView
+                    android:id="@+id/hutao_welcome_text"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/_8sdp"
+                    android:layout_marginBottom="@dimen/_2sdp"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/noto_sans_bold"
+                    android:maxLines="1"
+                    android:shadowColor="#CC000000"
+                    android:shadowDx="0"
+                    android:shadowDy="2"
+                    android:shadowRadius="6"
+                    android:text="Welcome back, Traveler!"
+                    android:textColor="@color/primary_text"
+                    android:textSize="@dimen/_12ssp"
+                    app:layout_constraintBottom_toTopOf="@id/hutao_hero_soc_badge"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent" />
+
+                <TextView
+                    android:id="@+id/hutao_hero_soc_badge"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/_8sdp"
+                    android:layout_marginBottom="@dimen/_6sdp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="HuTao-launcher • Rust + Kotlin Engine"
+                    android:textColor="@color/hutao_amber_gold"
+                    android:textSize="@dimen/_7ssp"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <!-- 2x2 Glass Action Grid -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_6sdp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/java_settings_button"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/_34sdp"
+                    android:layout_marginEnd="@dimen/_3sdp"
+                    android:layout_weight="1"
+                    android:background="@drawable/hutao_grid_card_bg"
+                    android:drawableStart="@drawable/ic_hutao_java_gear"
+                    android:drawablePadding="@dimen/_6sdp"
+                    android:fontFamily="@font/noto_sans_bold"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="@dimen/_8sdp"
+                    android:text="@string/dash_java_ram"
+                    android:textColor="@color/primary_text"
+                    android:textSize="@dimen/_8ssp" />
+
+                <Button
+                    android:id="@+id/install_jar_button"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/_34sdp"
+                    android:layout_marginStart="@dimen/_3sdp"
+                    android:layout_weight="1"
+                    android:background="@drawable/hutao_grid_card_bg"
+                    android:drawableStart="@drawable/ic_hutao_mods_palette"
+                    android:drawablePadding="@dimen/_6sdp"
+                    android:fontFamily="@font/noto_sans_bold"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="@dimen/_8sdp"
+                    android:text="@string/dash_install_jar"
+                    android:textColor="@color/primary_text"
+                    android:textSize="@dimen/_8ssp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_5sdp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/account_menu_button"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/_34sdp"
+                    android:layout_marginEnd="@dimen/_3sdp"
+                    android:layout_weight="1"
+                    android:background="@drawable/hutao_grid_card_bg"
+                    android:drawableStart="@drawable/ic_hutao_account_person"
+                    android:drawablePadding="@dimen/_6sdp"
+                    android:fontFamily="@font/noto_sans_bold"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="@dimen/_8sdp"
+                    android:text="@string/dash_accounts"
+                    android:textColor="@color/primary_text"
+                    android:textSize="@dimen/_8ssp" />
+
+                <Button
+                    android:id="@+id/open_files_button"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/_34sdp"
+                    android:layout_marginStart="@dimen/_3sdp"
+                    android:layout_weight="1"
+                    android:background="@drawable/hutao_grid_card_bg"
+                    android:drawableStart="@drawable/ic_hutao_library_grid"
+                    android:drawablePadding="@dimen/_6sdp"
+                    android:fontFamily="@font/noto_sans_bold"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="@dimen/_8sdp"
+                    android:text="@string/dash_game_files"
+                    android:textColor="@color/primary_text"
+                    android:textSize="@dimen/_8ssp" />
+            </LinearLayout>
+
+            <!-- Memory + SoC Telemetry Glass Card -->
+            <LinearLayout
+                android:id="@+id/hutao_memory_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_6sdp"
+                android:background="@drawable/hutao_panel_card_bg"
+                android:orientation="vertical"
+                android:padding="@dimen/_8sdp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/hutao_memory_text"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/noto_sans_bold"
+                        android:text="Memory: -- / -- GB"
+                        android:textColor="@color/primary_text"
+                        android:textSize="@dimen/_9ssp" />
+
+                    <Button
+                        android:id="@+id/hutao_clean_cache_button"
+                        android:layout_width="wrap_content"
+                        android:layout_height="@dimen/_20sdp"
+                        android:background="@drawable/hutao_select_button_bg"
+                        android:fontFamily="@font/noto_sans_bold"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:paddingHorizontal="@dimen/_7sdp"
+                        android:paddingVertical="0dp"
+                        android:text="@string/dash_clean_cache"
+                        android:textAllCaps="false"
+                        android:textColor="@color/primary_text"
+                        android:textSize="@dimen/_7ssp" />
+                </LinearLayout>
+
+                <ProgressBar
+                    android:id="@+id/hutao_memory_bar"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/_5sdp"
+                    android:layout_marginTop="@dimen/_4sdp"
+                    android:max="100"
+                    android:progress="55"
+                    android:progressDrawable="@drawable/hutao_memory_progress" />
+
+                <TextView
+                    android:id="@+id/hutao_soc_info_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/_3sdp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="SoC Optimizer: Ready"
+                    android:textColor="@color/secondary_text"
+                    android:textSize="@dimen/_7ssp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- RIGHT (~43%): Dedicated Launch Dock -->
+    <LinearLayout
+        android:id="@+id/hutao_right_launch_dock"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="@dimen/_3sdp"
+        android:layout_marginTop="@dimen/_6sdp"
+        android:layout_marginEnd="@dimen/_8sdp"
+        android:layout_marginBottom="@dimen/_4sdp"
+        android:background="@drawable/hutao_panel_card_bg"
+        android:orientation="vertical"
+        android:padding="@dimen/_9sdp"
+        app:layout_constraintBottom_toTopOf="@id/hutao_rust_status_bar"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_weight="1.0"
+        app:layout_constraintStart_toEndOf="@id/hutao_left_dashboard"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="@font/noto_sans_bold"
+                android:text="@string/dash_quick_launch"
+                android:textColor="@color/hutao_amber_gold"
+                android:textSize="@dimen/_8ssp" />
+
+            <TextView
+                android:id="@+id/hutao_dock_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/hutao_rust_badge_bg"
+                android:fontFamily="@font/noto_sans_bold"
+                android:paddingHorizontal="@dimen/_5sdp"
+                android:paddingVertical="@dimen/_1sdp"
+                android:text="RUST"
+                android:textColor="@color/primary_text"
+                android:textSize="@dimen/_7ssp" />
+        </LinearLayout>
+
+        <!-- Profile / Version Selector Card -->
+        <LinearLayout
+            android:id="@+id/hutao_version_card"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/_38sdp"
+            android:layout_marginTop="@dimen/_6sdp"
+            android:background="@drawable/hutao_grid_card_bg"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/_6sdp">
+
+            <com.hutao.launcher.widgets.mcgui.mcVersionSpinner
+                android:id="@+id/mc_version_spinner"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:drawableEnd="@drawable/spinner_arrow"
+                app:drawableEndPadding="@dimen/_1sdp"
+                app:drawableEndSize="@dimen/_10sdp"
+                app:drawableStartIntegerScaling="true"
+                app:drawableStartSize="@dimen/_22sdp" />
+
+            <ImageButton
+                android:id="@+id/edit_profile_button"
+                android:layout_width="@dimen/_28sdp"
+                android:layout_height="@dimen/_28sdp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/global_edit"
+                android:src="@drawable/ic_edit_profile"
+                android:tint="@color/hutao_amber_gold" />
+        </LinearLayout>
+
+        <!-- Quick Settings Chips -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_6sdp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/video_settings_button"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/_28sdp"
+                android:layout_marginEnd="@dimen/_3sdp"
+                android:layout_weight="1"
+                android:background="@drawable/hutao_grid_card_bg"
+                android:text="@string/dash_graphics"
+                android:textAllCaps="false"
+                android:textColor="@color/hutao_amber_gold"
+                android:textSize="@dimen/_8ssp" />
+
+            <Button
+                android:id="@+id/appearance_settings_button"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/_28sdp"
+                android:layout_marginStart="@dimen/_3sdp"
+                android:layout_weight="1"
+                android:background="@drawable/hutao_grid_card_bg"
+                android:text="@string/dash_appearance"
+                android:textAllCaps="false"
+                android:textColor="@color/hutao_amber_gold"
+                android:textSize="@dimen/_8ssp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_5sdp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/custom_control_button"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/_26sdp"
+                android:layout_weight="1"
+                android:background="@drawable/hutao_grid_card_bg"
+                android:text="@string/dash_controls"
+                android:textAllCaps="false"
+                android:textColor="@color/secondary_text"
+                android:textSize="@dimen/_8ssp" />
+
+            <Button
+                android:id="@+id/share_logs_button"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/_26sdp"
+                android:layout_marginStart="@dimen/_3sdp"
+                android:layout_weight="1"
+                android:background="@drawable/hutao_grid_card_bg"
+                android:text="@string/dash_logs"
+                android:textAllCaps="false"
+                android:textColor="@color/secondary_text"
+                android:textSize="@dimen/_8ssp" />
+
+            <Button
+                android:id="@+id/discord_button"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/_26sdp"
+                android:layout_marginStart="@dimen/_3sdp"
+                android:layout_weight="1"
+                android:background="@drawable/hutao_grid_card_bg"
+                android:text="Discord"
+                android:textAllCaps="false"
+                android:textColor="@color/secondary_text"
+                android:textSize="@dimen/_8ssp" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- Big Launch Button -->
+        <com.hutao.launcher.widgets.mcgui.MineButton
+            android:id="@+id/play_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/_6sdp"
+            android:elevation="6dp"
+            android:gravity="center"
+            android:lineSpacingExtra="2dp"
+            android:minHeight="@dimen/_46sdp"
+            android:paddingHorizontal="@dimen/_12sdp"
+            android:paddingVertical="@dimen/_6sdp"
+            android:text="@string/dash_play_now"
+            android:textAllCaps="false"
+            android:textColor="@color/primary_text" />
+    </LinearLayout>
+
+    <!-- Bottom Telemetry Bar -->
+    <LinearLayout
+        android:id="@+id/hutao_rust_status_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/_8sdp"
+        android:layout_marginBottom="@dimen/_4sdp"
+        android:background="@drawable/hutao_panel_card_bg"
+        android:paddingHorizontal="@dimen/_8sdp"
+        android:paddingVertical="@dimen/_4sdp"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <TextView
+            android:id="@+id/hutao_rust_status_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="monospace"
+            android:maxLines="1"
+            android:text="[Rust] Loaded jniLibs successfully. Host: Android_aarch64"
+            android:textColor="@color/secondary_text"
+            android:textSize="@dimen/_8ssp" />
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

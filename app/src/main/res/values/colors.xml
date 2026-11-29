@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="control_button_color">#592B1116</color>
+    <color name="control_button_pressed_color">#8CE84C24</color>
+
+    <!-- HuTao Launcher (Rust) Pyro Crimson & Orange Palette -->
+    <color name="minebutton_color">#E84C24</color>
+    <color name="hutao_crimson_primary">#E84C24</color>
+    <color name="hutao_crimson_bright">#F25E36</color>
+    <color name="hutao_crimson_deep">#4B1215</color>
+    <color name="hutao_amber_gold">#F5B041</color>
+    <color name="hutao_plum_border">#5E2226</color>
+
+    <!-- Deep Burgundy Surfaces -->
+    <color name="background_app">#2C0A0C</color>
+    <color name="divider">#5E2226</color>
+    <color name="background_overlay">#3B1316</color>
+    <color name="background_status_bar">#3D0F12</color>
+    <color name="background_bottom_bar">#220709</color>
+    <color name="hutao_card_surface">#2B0C0E</color>
+
+    <!-- Warm White & Soft Rose-Ash Text -->
+    <color name="primary_text">#FFF7F5</color>
+    <color name="secondary_text">#D9B8BA</color>
+</resources>

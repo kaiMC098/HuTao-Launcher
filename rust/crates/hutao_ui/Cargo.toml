@@ -1,0 +1,9 @@
+[package]
+name = "hutao_ui"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+hutao_core = { path = "../hutao_core" }
+serde.workspace = true
+serde_json.workspace = true
