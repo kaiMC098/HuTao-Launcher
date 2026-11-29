@@ -1,1 +1,251 @@
+name: Build HuTao-launcher APK
 
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  release:
+    types: [ published ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Tự động đăng APK lên mục Releases'
+        type: boolean
+        default: true
+      release_tag:
+        description: 'Tên phiên bản (VD: v1.0.0 — để trống tự đặt theo ngày)'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  resolve-meta:
+    name: Resolve Release Tag
+    runs-on: ubuntu-24.04
+    outputs:
+      release_tag: ${{ steps.tag.outputs.release_tag }}
+    steps:
+      - name: Compute release tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            TAG="${{ github.event.release.tag_name }}"
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG="${{ github.ref_name }}"
+          elif [ -n "${{ inputs.release_tag }}" ]; then
+            TAG="${{ inputs.release_tag }}"
+          else
+            TAG="v$(date +'%Y.%m.%d')-r${{ github.run_number }}"
+          fi
+          echo "release_tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release_tag=${TAG}"
+
+  build-native:
+    name: Compile Rust Native Engine
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Android NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'ndk;25.2.9519653'
+
+      - name: Set up Rust toolchain (4 Android ABIs)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Cache Rust dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            rust/target
+          key: hutao-rust-${{ runner.os }}-${{ hashFiles('rust/Cargo.lock', 'rust/Cargo.toml') }}
+          restore-keys: hutao-rust-${{ runner.os }}-
+
+      - name: Install cargo-ndk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+
+      - name: Run Rust core & UI unit tests
+        run: cargo test --manifest-path rust/Cargo.toml -p hutao_core -p hutao_ui
+
+      - name: Compile Rust libraries to jniLibs (.so)
+        run: |
+          export ANDROID_NDK_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/ndk/25.2.9519653"
+          mkdir -p rust_out
+          cd rust
+          cargo ndk \
+            -P 21 \
+            -t arm64-v8a \
+            -t armeabi-v7a \
+            -t x86 \
+            -t x86_64 \
+            -o ../rust_out \
+            build --release
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            cp "../rust_out/${abi}/libpojavexec_awt.so" "../rust_out/${abi}/libawt_xawt.so"
+            cp "../rust_out/${abi}/liblinkerhook.so" "../rust_out/${abi}/libexithook.so"
+          done
+
+      - name: Upload Rust jniLibs
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-jnilibs
+          path: rust_out
+          retention-days: 1
+
+  build-apk:
+    name: Build APK (${{ matrix.arch }})
+    needs: [ build-native, resolve-meta ]
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            abi: arm64-v8a
+            label: arm64-v8a
+          - arch: arm
+            abi: armeabi-v7a
+            label: armeabi-v7a
+          - arch: x86_64
+            abi: x86_64
+            label: x86_64
+          - arch: x86
+            abi: x86
+            label: x86
+          - arch: all
+            abi: ""
+            label: all
+    env:
+      CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      HUTAO_GITHUB_REPO: ${{ github.repository }}
+      HUTAO_RELEASE_TAG: ${{ needs.resolve-meta.outputs.release_tag }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download compiled Rust jniLibs
+        uses: actions/download-artifact@v4
+        with:
+          name: rust-jnilibs
+          path: app/src/main/jniLibs
+
+      - name: Set up JDK 8 (for LWJGL3 stub toolchain)
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '8'
+
+      - name: Set up JDK 21 (for Gradle & Android build)
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-34 build-tools;34.0.0'
+
+      - name: Download LTW Renderer AAR
+        run: |
+          mkdir -p app/libs
+          wget -q https://github.com/PojavLauncherTeam/LTW/releases/latest/download/ltw-release.aar -O app/libs/ltw-release.aar
+
+      - name: Fetch Java Runtimes (8/17/21/25) & Renderers
+        run: |
+          EXTRA_ARGS=""
+          if [ "${{ matrix.arch }}" = "all" ]; then
+            EXTRA_ARGS="--standalone"
+          fi
+          python3 scripts/fetch_zalith_assets.py --arch "${{ matrix.arch }}" ${EXTRA_ARGS}
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build HuTao-launcher-${{ matrix.label }}.apk
+        run: |
+          sed -i 's/\r$//' gradlew scripts/languagelist_updater.sh
+          chmod +x gradlew scripts/languagelist_updater.sh
+          ./scripts/languagelist_updater.sh
+          ./gradlew :jre_lwjgl3glfw:jar :arc_dns_injector:jar :forge_installer:jar --no-daemon
+
+          if [ -n "${{ matrix.abi }}" ]; then
+            ./gradlew :app:assembleDebug -PtargetAbi="${{ matrix.abi }}" --no-daemon
+          else
+            ./gradlew :app:assembleDebug --no-daemon
+          fi
+
+          mkdir -p out
+          cp app/build/outputs/apk/debug/app-debug.apk "out/HuTao-launcher-${{ matrix.label }}.apk"
+          (cd out && sha256sum "HuTao-launcher-${{ matrix.label }}.apk" > "HuTao-launcher-${{ matrix.label }}.sha256")
+          ls -lh out/
+
+      - name: Upload APK (${{ matrix.label }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: HuTao-launcher-${{ matrix.label }}
+          path: |
+            out/HuTao-launcher-${{ matrix.label }}.apk
+            out/HuTao-launcher-${{ matrix.label }}.sha256
+
+      - name: Upload Standalone Java Runtimes (.tar.xz - JRE 8/17/21/25)
+        if: matrix.arch == 'all'
+        uses: actions/upload-artifact@v4
+        with:
+          name: HuTao-Java-Runtimes-arm64
+          path: out/standalone_jres/*.tar.xz
+          if-no-files-found: ignore
+
+  publish-release:
+    name: Publish APKs to GitHub Releases
+    needs: [ build-apk, resolve-meta ]
+    runs-on: ubuntu-24.04
+    if: ${{ success() && (github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'))) }}
+    steps:
+      - name: Download all built APKs & Runtimes
+        uses: actions/download-artifact@v4
+        with:
+          path: release_artifacts
+
+      - name: Collect release files
+        run: |
+          mkdir -p release_files
+          find release_artifacts -type f \( -name "*.apk" -o -name "*.sha256" -o -name "*.tar.xz" \) -exec cp {} release_files/ \;
+          ls -lh release_files/
+
+      - name: Publish to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ needs.resolve-meta.outputs.release_tag }}"
+
+          printf '%s\n' \
+            "### HuTao-launcher ${TAG}" \
+            "- **HuTao-launcher-arm64-v8a.apk**: Khuyên dùng cho hầu hết điện thoại Android 64-bit hiện nay (nhẹ, sẵn JRE 8/17/21/25)." \
+            "- **HuTao-launcher-armeabi-v7a.apk**: Dành cho máy Android 32-bit đời cũ." \
+            "- **HuTao-launcher-x86_64.apk / x86.apk**: Dành cho giả lập PC / Chromebook." \
+            "- **HuTao-launcher-all.apk**: Bản All-in-One chứa đủ mọi kiến trúc và Java Runtime." \
+            > release_notes.md
+
+          echo "Publishing files to Release ${TAG}..."
+          if gh release view "${TAG}" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" release_files/* --repo "${{ github.repository }}" --clobber
+          else
+            gh release create "${TAG}" release_files/* \
+              --repo "${{ github.repository }}" \
+              --target "${{ github.sha }}" \
+              --title "HuTao-launcher ${TAG}" \
+              --notes-file release_notes.md
+          fi
