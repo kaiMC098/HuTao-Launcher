@@ -65,6 +65,7 @@ import com.hutao.launcher.utils.GLInfoUtils;
 import com.hutao.launcher.utils.JREUtils;
 import com.hutao.launcher.utils.JSONUtils;
 import com.hutao.launcher.utils.MCOptionUtils;
+import com.hutao.launcher.utils.NotificationUtils;
 import com.hutao.launcher.utils.OldVersionsUtils;
 import com.hutao.launcher.value.DependentLibrary;
 import com.hutao.launcher.value.MinecraftAccount;
