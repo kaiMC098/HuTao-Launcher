@@ -58,7 +58,7 @@ fun HuTaoDraggableMascot(
     mascotSize: Dp = 36.dp
 ) {
     var isDragging by remember { mutableStateOf(false) }
-    var dragVelocityX by remember { mutableFloatStateOf(0f) }
+    val dragVelocityState = remember { mutableFloatStateOf(0f) }
     var facingLeft by remember { mutableStateOf(false) }
     var tapCount by remember { mutableIntStateOf(0) }
 
@@ -72,14 +72,17 @@ fun HuTaoDraggableMascot(
             onClick()
         },
         onDragStateChanged = { draggingNow, delta ->
-            isDragging = draggingNow
+            if (isDragging != draggingNow) {
+                isDragging = draggingNow
+            }
             if (draggingNow) {
-                dragVelocityX = delta.x
+                dragVelocityState.floatValue = delta.x
                 if (abs(delta.x) > 1.2f) {
-                    facingLeft = delta.x < 0f
+                    val nextLeft = delta.x < 0f
+                    if (facingLeft != nextLeft) facingLeft = nextLeft
                 }
-            } else {
-                dragVelocityX = 0f
+            } else if (dragVelocityState.floatValue != 0f) {
+                dragVelocityState.floatValue = 0f
             }
         },
         alpha = alpha,
@@ -90,7 +93,7 @@ fun HuTaoDraggableMascot(
         HuTaoMascotSprite(
             mascotSize = mascotSize,
             isDragging = isDragging,
-            dragVelocityX = dragVelocityX,
+            dragVelocityX = { dragVelocityState.floatValue },
             facingLeft = facingLeft,
             opened = opened,
             tapCount = tapCount

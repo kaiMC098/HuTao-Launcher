@@ -267,7 +267,7 @@ fun <E> AddonListLayout(
                         ) {
                             items(
                                 count = items.size,
-                                key = { idx -> "${getItemText(items[idx])}_$idx" }
+                                key = { it }
                             ) { idx ->
                                 val item = items[idx]
                                 AddonListItem(
