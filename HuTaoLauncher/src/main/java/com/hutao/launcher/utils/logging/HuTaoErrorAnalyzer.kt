@@ -263,7 +263,7 @@ object HuTaoErrorAnalyzer {
             val snippet = findFirstMatchingLine(lines, modKeywords)
             val missingDepMatch = Regex("""(?:requires|Install)\s+([a-zA-Z0-9_\- ]+?)(?:,|\s+version|\s+or\s+|\.)""", RegexOption.IGNORE_CASE).find(text)
             val depHint = missingDepMatch?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.length in 2..40 }
-            val mixinMatch = Regex("""from mod ([a-zA-Z0-9_\-]+)""", RegexOption.IGNORE_CASE).find(text)
+            val mixinMatch = Regex("""(?:from|for) mod ([a-zA-Z0-9_\-]+)""", RegexOption.IGNORE_CASE).find(text)
             val culpritMod = mixinMatch?.groupValues?.getOrNull(1)
 
             return if (isVietnamese) {
