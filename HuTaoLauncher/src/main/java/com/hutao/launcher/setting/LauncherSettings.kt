@@ -73,6 +73,16 @@ object LauncherSettings : SettingsRegistry() {
     val launcherFestivalEffects = boolSetting("launcherFestivalEffects", true)
 
     /**
+     * 是否在主界面显示版本提示卡片
+     */
+    val launcherShowNoticeCard = boolSetting("launcherShowNoticeCard", true)
+
+    /**
+     * 是否启用设备过热与温度预警浮窗
+     */
+    val launcherThermalAlert = boolSetting("launcherThermalAlert", true)
+
+    /**
      * 启用页面切换动画
      */
     val launcherSwapAnimEnabled = boolSetting("launcherSwapAnimEnabled", true)

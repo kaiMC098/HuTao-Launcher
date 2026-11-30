@@ -209,7 +209,8 @@ fun HomeGrid(
                 .padding(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            val systemCards = HomeCards.systemCards()
+            val showNoticeCard = LauncherSettings.launcherShowNoticeCard.state
+            val systemCards = HomeCards.systemCards(showNoticeCard)
             if (!systemCards.isEmpty()) {
                 Column(
                     modifier = Modifier

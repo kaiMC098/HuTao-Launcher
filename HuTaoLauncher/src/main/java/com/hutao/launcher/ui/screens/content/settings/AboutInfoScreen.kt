@@ -64,16 +64,12 @@ import com.hutao.launcher.BuildKeys
 import com.hutao.launcher.R
 import com.hutao.launcher.game.plugin.ApkPlugin
 import com.hutao.launcher.game.plugin.PluginLoader
-import com.hutao.launcher.game.plugin.appCacheIcon
-import com.hutao.launcher.launcherName
 import com.hutao.launcher.library.LibraryInfo
 import com.hutao.launcher.library.libraryData
-import com.hutao.launcher.path.URL_COMMUNITY
-import com.hutao.launcher.path.URL_MCMOD
 import com.hutao.launcher.path.URL_PROJECT
-import com.hutao.launcher.path.URL_SUPPORT
-import com.hutao.launcher.path.URL_WEBLATE
 import com.hutao.launcher.rust.SystemDiagnosticsHelper
+import com.hutao.launcher.rust.ThermalLevel
+import com.hutao.launcher.rust.rememberDeviceThermalState
 import com.hutao.launcher.ui.base.BaseScreen
 import com.hutao.launcher.ui.components.AnimatedLazyColumn
 import com.hutao.launcher.ui.components.CardTitleLayout
@@ -85,7 +81,6 @@ import com.hutao.launcher.ui.screens.content.settings.layouts.CardPosition
 import com.hutao.launcher.ui.screens.content.settings.layouts.SettingsCard
 import com.hutao.launcher.ui.theme.itemColor
 import com.hutao.launcher.ui.theme.onItemColor
-import com.movtery.petlib.R as PetLibR
 
 @Composable
 fun AboutInfoScreen(
@@ -93,7 +88,6 @@ fun AboutInfoScreen(
     settingsScreenKey: TitledNavKey?,
     mainScreenKey: TitledNavKey?,
     checkUpdate: () -> Unit,
-    onViewSponsors: () -> Unit,
     openLicense: (raw: Int) -> Unit,
     openLink: (url: String) -> Unit
 ) {
@@ -112,8 +106,6 @@ fun AboutInfoScreen(
                     title = stringResource(R.string.about_launcher_title)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        val launcherName = remember { launcherName() }
-
                         ButtonIconItem(
                             icon = painterResource(R.drawable.img_launcher),
                             title = BuildKeys.LAUNCHER_NAME,
@@ -133,125 +125,16 @@ fun AboutInfoScreen(
                         )
 
                         ButtonIconItem(
-                            icon = painterResource(R.drawable.img_avatar_movtery),
-                            title = stringResource(R.string.about_launcher_author_movtery_title),
-                            text = stringResource(R.string.about_launcher_author_movtery_text, launcherName),
+                            icon = painterResource(R.drawable.ic_hutao_avatar),
+                            title = stringResource(R.string.about_hutao_dev_title),
+                            text = stringResource(R.string.about_hutao_dev_desc),
                             button = {
                                 Button(
-                                    onClick = { openLink(URL_SUPPORT) }
+                                    onClick = { openLink(URL_PROJECT) }
                                 ) {
-                                    Text(text = stringResource(R.string.about_sponsor))
+                                    Text(text = stringResource(R.string.about_launcher_project_link))
                                 }
                             }
-                        )
-                    }
-                }
-            }
-
-            animatedItem { ctx ->
-                ChunkLayout(
-                    modifier = Modifier.animated(ctx),
-                    title = stringResource(R.string.about_acknowledgements_title)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        val launcherName = remember { launcherName() }
-
-                        ButtonIconItem(
-                            icon = painterResource(R.drawable.img_sponsor),
-                            title = stringResource(R.string.about_sponsors_title),
-                            text = stringResource(R.string.about_sponsors_summary, launcherName),
-                            button = {
-                                Button(
-                                    onClick = onViewSponsors
-                                ) {
-                                    Text(text = stringResource(R.string.generic_view))
-                                }
-                            }
-                        )
-
-                        ButtonIconItem(
-                            icon = painterResource(R.drawable.img_avatar_bangbang93),
-                            title = "bangbang93",
-                            text = stringResource(R.string.about_acknowledgements_bangbang93_text, BuildKeys.LAUNCHER_SHORT_NAME),
-                            button = {
-                                Button(
-                                    onClick = { openLink("https://ifdian.net/a/bangbang93") }
-                                ) {
-                                    Text(text = stringResource(R.string.about_sponsor))
-                                }
-                            }
-                        )
-                        LinkIconItem(
-                            icon = painterResource(R.drawable.img_launcher_fcl),
-                            title = "Fold Craft Launcher",
-                            text = stringResource(R.string.about_acknowledgements_fcl_text, BuildKeys.LAUNCHER_SHORT_NAME),
-                            openLicense = { openLicense(R.raw.fcl_license) },
-                            openLink = { openLink("https://github.com/FCL-Team/FoldCraftLauncher") }
-                        )
-                        LinkIconItem(
-                            icon = painterResource(R.drawable.img_launcher_hmcl),
-                            title = "Hello Minecraft! Launcher",
-                            text = stringResource(R.string.about_acknowledgements_hmcl_text, BuildKeys.LAUNCHER_SHORT_NAME),
-                            openLicense = { openLicense(R.raw.hmcl_license) },
-                            openLink = { openLink("https://github.com/HMCL-dev/HMCL") }
-                        )
-                        LinkIconItem(
-                            icon = painterResource(R.drawable.img_platform_mcmod),
-                            title = stringResource(R.string.about_acknowledgements_mcmod),
-                            text = stringResource(R.string.about_acknowledgements_mcmod_text, BuildKeys.LAUNCHER_SHORT_NAME),
-                            openLink = { openLink(URL_MCMOD) }
-                        )
-                        ButtonIconItem(
-                            icon = painterResource(R.drawable.img_avatar_mcim),
-                            title = "mcmod-info-mirror",
-                            text = stringResource(R.string.about_acknowledgements_mcim_text, BuildKeys.LAUNCHER_SHORT_NAME),
-                            button = {
-                                Button(
-                                    onClick = { openLink("https://www.mcimirror.top/sponsor") }
-                                ) {
-                                    Text(text = stringResource(R.string.about_sponsor))
-                                }
-                            }
-                        )
-                        LinkIconItem(
-                            icon = painterResource(R.drawable.img_platform_modrinth),
-                            title = "Modrinth App",
-                            text = stringResource(R.string.about_acknowledgements_modrinth_text, BuildKeys.LAUNCHER_SHORT_NAME),
-                            openLicense = { openLicense(PetLibR.raw.modrinth_license) },
-                            openLink = { openLink("https://github.com/modrinth/code") },
-                        )
-                        LinkIconItem(
-                            icon = painterResource(R.drawable.img_launcher_pcl2),
-                            title = "Plain Craft Launcher 2",
-                            text = stringResource(R.string.about_acknowledgements_pcl_text, BuildKeys.LAUNCHER_SHORT_NAME),
-                            openLink = { openLink("https://github.com/Meloong-Git/PCL") }
-                        )
-                        LinkIconItem(
-                            icon = painterResource(R.drawable.img_launcher_pojav),
-                            title = "PojavLauncher",
-                            text = stringResource(R.string.about_acknowledgements_pojav_text, BuildKeys.LAUNCHER_SHORT_NAME),
-                            openLicense = { openLicense(R.raw.lgpl_3_license) },
-                            openLink = { openLink("https://github.com/PojavLauncherTeam/PojavLauncher") }
-                        )
-                        LinkIconItem(
-                            icon = painterResource(R.drawable.ic_github),
-                            title = stringResource(R.string.about_acknowledgements_github_community),
-                            text = stringResource(R.string.about_acknowledgements_github_community_text),
-                            openLink = { openLink(URL_COMMUNITY) },
-                            useImage = false
-                        )
-                        LinkIconItem(
-                            icon = painterResource(R.drawable.img_avatar_movtery),
-                            title = "Zalith Launcher 2",
-                            text = stringResource(R.string.about_acknowledgements_zalith_text, BuildKeys.LAUNCHER_SHORT_NAME),
-                            openLicense = { openLicense(R.raw.gpl_3_license) },
-                            openLink = { openLink("https://github.com/ZalithLauncher/ZalithLauncher2") }
-                        )
-                        LinkIconItem(
-                            icon = painterResource(R.drawable.img_platform_weblate),
-                            title = stringResource(R.string.about_acknowledgements_weblate_community),
-                            text = stringResource(R.string.about_acknowledgements_weblate_community_text),
-                            openLink = { openLink(URL_WEBLATE) }
                         )
                     }
                 }
@@ -761,6 +644,22 @@ private fun HuTaoOverviewAndTelemetryCard(
                     TelemetryLine(
                         label = stringResource(R.string.about_hutao_memory_label),
                         value = "${telemetry.ramAvailableMb} / ${telemetry.ramTotalMb} MB · Android ${telemetry.androidVersion} (API ${telemetry.apiLevel})"
+                    )
+                    val thermalState by rememberDeviceThermalState(enabled = true)
+                    val tempDisplay = if (thermalState.temperatureC > 0f) {
+                        val levelTag = when (thermalState.level) {
+                            ThermalLevel.CRITICAL -> "CRITICAL"
+                            ThermalLevel.HOT -> "HOT"
+                            ThermalLevel.WARM -> "WARM"
+                            ThermalLevel.NORMAL -> "Normal"
+                        }
+                        String.format(java.util.Locale.US, "%.1f°C · %s", thermalState.temperatureC, levelTag)
+                    } else {
+                        "—"
+                    }
+                    TelemetryLine(
+                        label = stringResource(R.string.about_hutao_temp_label),
+                        value = tempDisplay
                     )
                 }
             }

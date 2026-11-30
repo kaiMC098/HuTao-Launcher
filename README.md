@@ -5,7 +5,7 @@
 <h1 align="center">🔥 HuTao-launcher</h1>
 
 <p align="center">
-  <strong>Trình khởi chạy Minecraft: Java Edition hiện đại cho Android — xây dựng trên kiến trúc Jetpack Compose Material 3 Expressive kế thừa từ Zalith Launcher 2 kết hợp lõi tối ưu hóa phần cứng bằng Rust (<code>libhutao_engine.so</code>) và tự động cập nhật qua GitHub Releases.</strong>
+  <strong>Trình khởi chạy Minecraft: Java Edition hiện đại cho Android — xây dựng trên kiến trúc Jetpack Compose Material 3 Expressive độc lập kết hợp lõi tối ưu hóa phần cứng bằng Rust (<code>libhutao_engine.so</code>) và tự động cập nhật qua GitHub Releases.</strong>
 </p>
 
 ---
@@ -52,6 +52,5 @@ HuTao-launcher/
 
 Phát hành theo giấy phép **GNU GPLv3** (xem tệp [LICENSE](LICENSE)).
 
-Ghi nhận và tri ân các dự án mã nguồn mở nền tảng:
-* **[Zalith Launcher 2](https://github.com/ZalithLauncher/ZalithLauncher2)** (MovTery & contributors) — Kiến trúc Jetpack Compose Material 3 và hệ sinh thái module cốt lõi.
-* **PojavLauncher**, **FoldCraftLauncher (FCL)**, **HMCL**, **Terracotta**, **Modrinth App**, **Sora Editor**, **OpenJDK**, **LWJGL**.
+Ghi nhận các thư viện & dự án mã nguồn mở được sử dụng trong hệ sinh thái:
+* **Terracotta**, **Modrinth App**, **Sora Editor**, **OpenJDK**, **LWJGL**, **GL4ES**.

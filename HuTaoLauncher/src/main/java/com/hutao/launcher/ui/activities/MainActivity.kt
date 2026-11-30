@@ -55,7 +55,6 @@ import com.hutao.launcher.game.version.installed.Version
 import com.hutao.launcher.game.version.installed.VersionsManager
 import com.hutao.launcher.notification.NotificationManager
 import com.hutao.launcher.path.PathManager
-import com.hutao.launcher.path.URL_SUPPORT
 import com.hutao.launcher.setting.LauncherSettings
 import com.hutao.launcher.setting.MiscSettings
 import com.hutao.launcher.ui.AndroidStringText
@@ -63,9 +62,7 @@ import com.hutao.launcher.ui.androidText
 import com.hutao.launcher.ui.base.BaseAppCompatActivity
 import com.hutao.launcher.ui.base.ObserveFullScreenSetting
 import com.hutao.launcher.ui.buildAppendedText
-import com.hutao.launcher.ui.components.SimpleAlertDialog
 import com.hutao.launcher.ui.guide.GuideKeys
-import com.hutao.launcher.ui.guide.GuideProgress
 import com.hutao.launcher.ui.guide.NextTipLabel
 import com.hutao.launcher.ui.guide.rememberAppGuides
 import com.hutao.launcher.ui.screens.NestedNavKey
@@ -112,8 +109,6 @@ import com.hutao.launcher.viewmodel.ModpackImportOperation
 import com.hutao.launcher.viewmodel.ModpackImportViewModel
 import com.hutao.launcher.viewmodel.ModpackVersionNameOperation
 import com.hutao.launcher.viewmodel.ScreenBackStackViewModel
-import com.hutao.launcher.viewmodel.SponsorsDialog
-import com.hutao.launcher.viewmodel.SponsorsViewModel
 import com.hutao.launcher.viewmodel.VulkanCheckerViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -183,10 +178,6 @@ class MainActivity : BaseAppCompatActivity() {
      */
     val launcherUpgradeViewModel: LauncherUpgradeViewModel by viewModels()
 
-    /**
-     * 当月赞助者 ViewModel
-     */
-    private val sponsorsViewModel: SponsorsViewModel by viewModels()
 
     /**
      * 游戏日志分享菜单 ViewModel
@@ -241,12 +232,6 @@ class MainActivity : BaseAppCompatActivity() {
             }
         }
 
-        //拉取当月赞助者数据
-        lifecycleScope.launch {
-            sponsorsViewModel.loadOnStart(
-                showLastMonth = GuideProgress.isPlayed(GuideKeys.Main) && !isImporting
-            )
-        }
 
         //错误信息展示
         lifecycleScope.launch {
@@ -281,9 +266,7 @@ class MainActivity : BaseAppCompatActivity() {
                     is EventViewModel.Event.CheckUpdate -> {
                         checkUpdate()
                     }
-                    is EventViewModel.Event.ShowSponsors -> {
-                        sponsorsViewModel.openDialog()
-                    }
+
                     is EventViewModel.Event.KeepScreen -> {
                         keepScreen(event.on)
                     }
@@ -333,9 +316,6 @@ class MainActivity : BaseAppCompatActivity() {
                 }
             }
         }
-
-        val finishedGame = MiscSettings.finishedGame
-        val showSponsorship = MiscSettings.showSponsorship
 
         val festivals = getTodayFestivals(
             containsChinese = isChinese(this@MainActivity)
@@ -429,23 +409,7 @@ class MainActivity : BaseAppCompatActivity() {
                     }
                 }
 
-                //显示赞助支持的小弹窗
-                if (!isImporting && finishedGame.state >= 100 && showSponsorship.state) {
-                    SimpleAlertDialog(
-                        title = stringResource(R.string.about_sponsor),
-                        text = stringResource(R.string.game_saponsorship_finished_game, finishedGame.state),
-                        dismissText = stringResource(R.string.generic_close),
-                        onDismiss = {
-                            showSponsorship.save(false)
-                        },
-                        onConfirm = {
-                            showSponsorship.save(false)
-                            eventViewModel.sendEvent(
-                                EventViewModel.Event.OpenLink(URL_SUPPORT)
-                            )
-                        }
-                    )
-                }
+
 
                 ModpackImportOperation(
                     operation = modpackImportViewModel.importOperation,
@@ -537,12 +501,7 @@ class MainActivity : BaseAppCompatActivity() {
                 )
 
                 //当月赞助者对话框 / 上月赞助者结算报告
-                SponsorsDialog(
-                    viewModel = sponsorsViewModel,
-                    onSupportClick = {
-                        eventViewModel.sendEvent(EventViewModel.Event.OpenLink(URL_SUPPORT))
-                    }
-                )
+
 
                 //版本修改操作流程
                 ModifyVersionOperation(

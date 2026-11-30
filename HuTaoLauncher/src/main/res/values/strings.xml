@@ -126,8 +126,8 @@
     <string name="sort_by_last_played">Sort by Last Played</string>
     <!-- Warning card shown on the home screen in test builds; %s is the launcher name -->
     <string name="launcher_version_debug_warning">You are using a test version of %s! This version may be unstable and is primarily intended for feature testing and early access. It is not recommended for long-term use! If you encounter any issues during testing, please report them to us via GitHub and we will address them as soon as possible.</string>
-    <!-- Caption on the test build warning card explaining it cannot be dismissed -->
-    <string name="launcher_version_debug_warning_cant_close">This warning cannot be dismissed</string>
+    <!-- Caption on the test build warning card explaining how to toggle it -->
+    <string name="launcher_version_debug_warning_cant_close">Tap X to hide or toggle anytime in Launcher Settings.</string>
     <!-- Option of the theme color setting in launcher settings -->
     <string name="theme_color_dynamic">Dynamic (Android 12+)</string>
     <!-- Option of the theme color setting in launcher settings -->
@@ -230,8 +230,8 @@
     <string name="welcome_screen_subtitle">Come and experience something new.</string>
     <!-- First welcome introduction paragraph; %1$s is the launcher name -->
     <string name="welcome_screen_intro_primary">Welcome to %1$s, a third-party Minecraft: Java Edition launcher designed for Android devices.</string>
-    <!-- Second introduction paragraph describing the PojavLauncher core -->
-    <string name="welcome_screen_intro_core">Powered by Zalith Launcher 2 architecture and the HuTao Rust native engine.</string>
+    <!-- Second introduction paragraph describing the HuTao native engine -->
+    <string name="welcome_screen_intro_core">Built on modern Kotlin + Jetpack Compose Material 3 architecture and the HuTao Rust native engine.</string>
     <!-- Heading of the agreement links on the welcome screen -->
     <string name="welcome_screen_agreement_title">User Agreements</string>
     <!-- Checkbox label for explicitly accepting the displayed agreements -->
@@ -3210,7 +3210,6 @@
     <string name="upgrade_downloading_title">Downloading Update</string>
     <string name="upgrade_download_failed_title">Update Download Failed</string>
     <string name="upgrade_open_in_browser">Open in Browser</string>
-    <string name="about_acknowledgements_zalith_text">%s is built upon the modern Jetpack Compose architecture and features of Zalith Launcher 2</string>
     <string name="about_hutao_overview_title">HuTao-launcher Overview &amp; Diagnostics</string>
     <string name="about_hutao_overview_subtitle">Pyro Crimson Material 3 launcher powered by Rust (libhutao_engine.so) &amp; GitHub Releases</string>
     <string name="about_hutao_rust_engine">Rust Native SoC Telemetry</string>
@@ -3220,5 +3219,15 @@
     <string name="about_hutao_cpu_label">CPU &amp; Affinity</string>
     <string name="about_hutao_renderer_label">Rec. Renderer</string>
     <string name="about_hutao_memory_label">Memory &amp; OS</string>
+    <string name="about_hutao_temp_label">Device Temp</string>
     <string name="about_hutao_refresh_telemetry">Refresh diagnostics</string>
+    <string name="about_hutao_dev_title">kaiMC098</string>
+    <string name="about_hutao_dev_desc">HuTao-launcher Developer · Independent Kotlin Compose &amp; Rust Native Launcher</string>
+    <string name="settings_launcher_notice_card_title">Home Notice Banner</string>
+    <string name="settings_launcher_notice_card_summary">Show or hide the version notice banner on the Home screen</string>
+    <string name="settings_launcher_thermal_alert_title">HuTao Overheat Warning</string>
+    <string name="settings_launcher_thermal_alert_summary">Let the animated HuTao mascot monitor device temperature and alert when overheating</string>
+    <string name="thermal_warning_hot_title">Device Running Hot</string>
+    <string name="thermal_warning_critical_title">High Overheat Alert!</string>
+    <string name="thermal_warning_tip">Lower render resolution, close background apps, or rest briefly to cool down.</string>
 </resources>

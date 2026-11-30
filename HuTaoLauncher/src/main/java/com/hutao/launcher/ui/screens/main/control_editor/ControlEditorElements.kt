@@ -18,7 +18,6 @@
 
 package com.hutao.launcher.ui.screens.main.control_editor
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -54,7 +53,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -70,7 +68,7 @@ import com.hutao.launcher.bridge.CURSOR_DISABLED
 import com.hutao.launcher.bridge.CURSOR_ENABLED
 import com.hutao.launcher.setting.GameUiSettings
 import com.hutao.launcher.ui.components.DualMenuSubscreen
-import com.hutao.launcher.ui.components.FloatingBall
+import com.hutao.launcher.ui.components.HuTaoDraggableMascot
 import com.hutao.launcher.ui.components.MarqueeText
 import com.hutao.launcher.ui.components.MenuListLayout
 import com.hutao.launcher.ui.components.MenuState
@@ -133,33 +131,14 @@ fun MenuBox(
     opened: Boolean,
     onClick: () -> Unit
 ) {
-    FloatingBall(
+    com.hutao.launcher.ui.components.HuTaoDraggableMascot(
         modifier = modifier,
         position = position,
         onPositionChanged = onPositionChanged,
-        onClick = onClick
-    ) {
-        Box(
-            modifier = Modifier
-                .padding(all = 2.dp)
-                .size(28.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Crossfade(opened) { state ->
-                Icon(
-                    modifier = Modifier.size(24.dp),
-                    painter = painterResource(
-                        if (state) {
-                            R.drawable.ic_menu_open
-                        } else {
-                            R.drawable.ic_menu
-                        }
-                    ),
-                    contentDescription = null
-                )
-            }
-        }
-    }
+        opened = opened,
+        onClick = onClick,
+        mascotSize = 54.dp
+    )
 }
 
 @Composable

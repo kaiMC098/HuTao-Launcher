@@ -145,7 +145,7 @@
     <!--  启动页面  -->
     <string name="welcome_screen_subtitle">一起来感受新鲜事物.</string>
     <string name="welcome_screen_intro_primary">欢迎使用 %1$s，这是一款专为 Android 设备打造的第三方 Minecraft: Java Edition 启动器。</string>
-    <string name="welcome_screen_intro_core">采用 PojavLauncher 作为启动核心，同时为您提供现代化的游戏启动与管理体验！</string>
+    <string name="welcome_screen_intro_core">基于现代 Kotlin Jetpack Compose 架构与 HuTao Rust 原生引擎构建，为您提供流畅的游戏启动与管理体验！</string>
     <string name="welcome_screen_agreement_title">用户协议与隐私政策</string>
     <string name="welcome_screen_agreement_confirmation">我已阅读并同意上述文件。</string>
     <string name="agreement_content_unavailable">协议内容不可用。</string>

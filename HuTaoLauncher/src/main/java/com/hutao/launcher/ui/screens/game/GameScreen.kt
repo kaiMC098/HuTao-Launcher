@@ -829,6 +829,9 @@ fun GameScreen(
                 )
             }
         } else {
+            com.hutao.launcher.ui.components.ThermalWarningOverlay(
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
             if (GameUiSettings.showMenuBall.state) {
                 //在这里根据设置决定是否启用帧率捕获协程
                 val showFps = GameUiSettings.showFPS.state

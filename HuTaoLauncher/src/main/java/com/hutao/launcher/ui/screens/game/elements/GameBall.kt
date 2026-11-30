@@ -20,13 +20,11 @@ package com.hutao.launcher.ui.screens.game.elements
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandIn
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkOut
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -36,24 +34,30 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.hutao.launcher.R
+import com.hutao.launcher.rust.ThermalLevel
+import com.hutao.launcher.rust.rememberDeviceThermalState
+import com.hutao.launcher.setting.LauncherSettings
 import com.hutao.launcher.setting.enums.FpsDisplayMode
 import com.hutao.launcher.ui.components.FloatingBall
+import com.hutao.launcher.ui.components.HuTaoMascotSprite
 import com.hutao.launcher.ui.screens.content.elements.MemoryPreview
+import kotlin.math.abs
 
 @Composable
 fun DraggableGameBall(
@@ -70,6 +74,13 @@ fun DraggableGameBall(
     alpha: Float = 1f,
     onClick: () -> Unit = {}
 ) {
+    val thermalAlertEnabled = LauncherSettings.launcherThermalAlert.state
+    val thermalState by rememberDeviceThermalState(enabled = thermalAlertEnabled)
+    var isDragging by remember { mutableStateOf(false) }
+    var dragVelocityX by remember { mutableFloatStateOf(0f) }
+    var facingLeft by remember { mutableStateOf(false) }
+    var tapCount by remember { mutableIntStateOf(0) }
+
     FloatingBall(
         modifier = Modifier.focusProperties {
             canFocus = false
@@ -77,7 +88,21 @@ fun DraggableGameBall(
         position = position,
         onPositionChanged = onPositionChanged,
         onSavePos = onSavePos,
-        onClick = onClick,
+        onClick = {
+            tapCount++
+            onClick()
+        },
+        onDragStateChanged = { draggingNow, delta ->
+            isDragging = draggingNow
+            if (draggingNow) {
+                dragVelocityX = delta.x
+                if (abs(delta.x) > 1.2f) {
+                    facingLeft = delta.x < 0f
+                }
+            } else {
+                dragVelocityX = 0f
+            }
+        },
         alpha = alpha
     ) {
         GameBallContent(
@@ -88,6 +113,12 @@ fun DraggableGameBall(
             fpsMin = fpsMin,
             showMemory = showMemory,
             opened = opened,
+            isDragging = isDragging,
+            dragVelocityX = dragVelocityX,
+            facingLeft = facingLeft,
+            tapCount = tapCount,
+            thermalState = thermalState,
+            showThermalBadge = thermalAlertEnabled && thermalState.level >= ThermalLevel.WARM
         )
     }
 }
@@ -101,6 +132,12 @@ private fun GameBallContent(
     fpsMin: () -> Int,
     showMemory: Boolean,
     opened: Boolean,
+    isDragging: Boolean,
+    dragVelocityX: Float,
+    facingLeft: Boolean,
+    tapCount: Int,
+    thermalState: com.hutao.launcher.rust.DeviceThermalState,
+    showThermalBadge: Boolean
 ) {
     val fps = gameFps()
     val history = fpsHistory()
@@ -120,24 +157,16 @@ private fun GameBallContent(
         AnimatedVisibility(
             visible = showIcon
         ) {
-            Box(
-                modifier = Modifier.size(28.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Crossfade(opened) { state ->
-                    Icon(
-                        modifier = Modifier.size(24.dp),
-                        painter = painterResource(
-                            if (state) {
-                                R.drawable.ic_menu_open
-                            } else {
-                                R.drawable.ic_menu
-                            }
-                        ),
-                        contentDescription = null
-                    )
-                }
-            }
+            HuTaoMascotSprite(
+                mascotSize = 38.dp,
+                isDragging = isDragging,
+                dragVelocityX = dragVelocityX,
+                facingLeft = facingLeft,
+                opened = opened,
+                tapCount = tapCount,
+                thermalState = thermalState,
+                showThermalBadge = showThermalBadge
+            )
         }
 
         AnimatedVisibility(

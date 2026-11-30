@@ -56,6 +56,7 @@ fun FloatingBall(
     modifier: Modifier = Modifier,
     onSavePos: () -> Unit = {},
     onClick: () -> Unit = {},
+    onDragStateChanged: (isDragging: Boolean, delta: Offset) -> Unit = { _, _ -> },
     alpha: Float = 1f,
     color: Color = Color.Black.copy(alpha = 0.25f),
     contentColor: Color = Color.White.copy(alpha = 0.95f),
@@ -66,6 +67,7 @@ fun FloatingBall(
     val currentPosition by rememberUpdatedState(position)
     val currentOnClick by rememberUpdatedState(onClick)
     val currentOnSavePos by rememberUpdatedState(onSavePos)
+    val currentOnDragStateChanged by rememberUpdatedState(onDragStateChanged)
 
     var dragging by remember { mutableStateOf(false) }
     var dragPosition by remember { mutableStateOf(Offset.Zero) }
@@ -153,6 +155,7 @@ fun FloatingBall(
                                     newX.coerceIn(0f, (parentWidth - ballSize.width).toFloat()),
                                     newY.coerceIn(0f, (parentHeight - ballSize.height).toFloat())
                                 )
+                                currentOnDragStateChanged(true, Offset(deltaX, delta.y))
                             }
                             change.consume()
                         }
@@ -171,6 +174,7 @@ fun FloatingBall(
                                 currentOnSavePos()
                             }
                             dragging = false
+                            currentOnDragStateChanged(false, Offset.Zero)
                         } else if (!upConsumed) {
                             //非拖动事件，判定为一次点击
                             currentOnClick()

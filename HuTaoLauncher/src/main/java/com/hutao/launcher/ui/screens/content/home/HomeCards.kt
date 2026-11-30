@@ -20,23 +20,28 @@ package com.hutao.launcher.ui.screens.content.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.movtery.cardgrid.model.CardLimits
 import com.movtery.cardgrid.model.CardType
-import com.hutao.launcher.BuildConfig
 import com.hutao.launcher.BuildKeys
 import com.hutao.launcher.R
+import com.hutao.launcher.setting.LauncherSettings
 import com.hutao.launcher.ui.components.BackgroundCard
 import com.hutao.launcher.ui.screens.content.home.server.ServerCardContent
 import com.hutao.launcher.ui.screens.content.home.version.VersionCardContent
@@ -95,15 +100,15 @@ object HomeCards {
     /** 用户卡片类型注册表 */
     val userCardTypes: List<CardType> = listOf(versionCardType, serverCardType)
 
-    /** 系统卡片（不可变更） */
-    fun systemCards(): List<SystemCard> = buildList {
-        if (BuildConfig.DEBUG) {
+    /** 系统卡片（支持在设置或卡片右上角开关） */
+    fun systemCards(showNoticeCard: Boolean = true): List<SystemCard> = buildList {
+        if (showNoticeCard) {
             add(debugWarningCard())
         }
     }
 
     /**
-     * debug版本关不掉的警告，防止有人把测试版当正式版用 XD
+     * 主界面版本提示卡片，支持一键关闭及设置内重新开启
      */
     private fun debugWarningCard() = SystemCard(id = "system_debug_warning") {
         BackgroundCard(
@@ -114,10 +119,26 @@ object HomeCards {
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = stringResource(R.string.generic_warning),
-                    style = MaterialTheme.typography.titleMedium
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = stringResource(R.string.generic_warning),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    IconButton(
+                        modifier = Modifier.size(28.dp),
+                        onClick = { LauncherSettings.launcherShowNoticeCard.save(false) }
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(18.dp),
+                            painter = painterResource(R.drawable.ic_close),
+                            contentDescription = stringResource(R.string.generic_close)
+                        )
+                    }
+                }
                 Text(
                     text = stringResource(R.string.launcher_version_debug_warning, BuildKeys.LAUNCHER_NAME),
                     style = MaterialTheme.typography.bodyMedium
