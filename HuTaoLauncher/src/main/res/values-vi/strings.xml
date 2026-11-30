@@ -1483,15 +1483,9 @@
     <string name="about_hutao_cpu_label">CPU &amp; Nhân Lớn</string>
     <string name="about_hutao_renderer_label">Renderer Đề Xuất</string>
     <string name="about_hutao_memory_label">RAM &amp; Hệ Điều Hành</string>
-    <string name="about_hutao_temp_label">Nhiệt Độ Thiết Bị</string>
     <string name="about_hutao_refresh_telemetry">Làm mới thông số</string>
     <string name="about_hutao_dev_title">kaiMC098</string>
     <string name="about_hutao_dev_desc">Nhà phát triển HuTao-launcher · Kiến trúc Kotlin Compose &amp; Rust Native độc lập</string>
     <string name="settings_launcher_notice_card_title">Thẻ cảnh báo Trang chủ</string>
     <string name="settings_launcher_notice_card_summary">Bật hoặc tắt hiển thị thẻ thông báo thử nghiệm ở màn hình chính</string>
-    <string name="settings_launcher_thermal_alert_title">Cảnh báo quá nhiệt HuTao</string>
-    <string name="settings_launcher_thermal_alert_summary">Cho phép linh vật HuTao theo dõi nhiệt độ máy và hiển thị cảnh báo đẹp mắt khi thiết bị nóng</string>
-    <string name="thermal_warning_hot_title">Thiết bị đang nóng</string>
-    <string name="thermal_warning_critical_title">Cảnh báo quá nhiệt!</string>
-    <string name="thermal_warning_tip">Hãy giảm độ phân giải render, đóng ứng dụng chạy ngầm hoặc cho máy nghỉ một chút.</string>
 </resources>

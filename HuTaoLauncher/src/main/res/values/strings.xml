@@ -3219,15 +3219,9 @@
     <string name="about_hutao_cpu_label">CPU &amp; Affinity</string>
     <string name="about_hutao_renderer_label">Rec. Renderer</string>
     <string name="about_hutao_memory_label">Memory &amp; OS</string>
-    <string name="about_hutao_temp_label">Device Temp</string>
     <string name="about_hutao_refresh_telemetry">Refresh diagnostics</string>
     <string name="about_hutao_dev_title">kaiMC098</string>
     <string name="about_hutao_dev_desc">HuTao-launcher Developer · Independent Kotlin Compose &amp; Rust Native Launcher</string>
     <string name="settings_launcher_notice_card_title">Home Notice Banner</string>
     <string name="settings_launcher_notice_card_summary">Show or hide the version notice banner on the Home screen</string>
-    <string name="settings_launcher_thermal_alert_title">HuTao Overheat Warning</string>
-    <string name="settings_launcher_thermal_alert_summary">Let the animated HuTao mascot monitor device temperature and alert when overheating</string>
-    <string name="thermal_warning_hot_title">Device Running Hot</string>
-    <string name="thermal_warning_critical_title">High Overheat Alert!</string>
-    <string name="thermal_warning_tip">Lower render resolution, close background apps, or rest briefly to cool down.</string>
 </resources>

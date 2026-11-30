@@ -233,14 +233,6 @@ fun LauncherSettingsScreen(
 
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
-                        position = CardPosition.Middle,
-                        unit = LauncherSettings.launcherThermalAlert,
-                        title = stringResource(R.string.settings_launcher_thermal_alert_title),
-                        summary = stringResource(R.string.settings_launcher_thermal_alert_summary)
-                    )
-
-                    SwitchSettingsCard(
-                        modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Bottom,
                         unit = LauncherSettings.launcherFullScreen,
                         title = stringResource(R.string.settings_launcher_full_screen_title),

@@ -139,7 +139,7 @@ fun MenuBox(
         onPositionChanged = onPositionChanged,
         opened = opened,
         onClick = onClick,
-        mascotSize = 54.dp
+        mascotSize = 36.dp
     )
 }
 

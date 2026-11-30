@@ -78,11 +78,6 @@ object LauncherSettings : SettingsRegistry() {
     val launcherShowNoticeCard = boolSetting("launcherShowNoticeCard", true)
 
     /**
-     * 是否启用设备过热与温度预警浮窗
-     */
-    val launcherThermalAlert = boolSetting("launcherThermalAlert", true)
-
-    /**
      * 启用页面切换动画
      */
     val launcherSwapAnimEnabled = boolSetting("launcherSwapAnimEnabled", true)

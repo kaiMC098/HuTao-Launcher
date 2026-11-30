@@ -276,10 +276,6 @@ fun BoxWithConstraintsScope.ControlEditor(
             viewModel.switchMenu()
         }
 
-        com.hutao.launcher.ui.components.ThermalWarningOverlay(
-            modifier = Modifier.align(Alignment.TopCenter)
-        )
-
         EditWidgetDialog(
             data = viewModel.selectedWidget,
             visible = viewModel.editorOperation == EditorOperation.SelectButton,

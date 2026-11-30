@@ -50,9 +50,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
-import com.hutao.launcher.rust.ThermalLevel
-import com.hutao.launcher.rust.rememberDeviceThermalState
-import com.hutao.launcher.setting.LauncherSettings
 import com.hutao.launcher.setting.enums.FpsDisplayMode
 import com.hutao.launcher.ui.components.FloatingBall
 import com.hutao.launcher.ui.components.HuTaoMascotSprite
@@ -74,8 +71,6 @@ fun DraggableGameBall(
     alpha: Float = 1f,
     onClick: () -> Unit = {}
 ) {
-    val thermalAlertEnabled = LauncherSettings.launcherThermalAlert.state
-    val thermalState by rememberDeviceThermalState(enabled = thermalAlertEnabled)
     var isDragging by remember { mutableStateOf(false) }
     var dragVelocityX by remember { mutableFloatStateOf(0f) }
     var facingLeft by remember { mutableStateOf(false) }
@@ -116,9 +111,7 @@ fun DraggableGameBall(
             isDragging = isDragging,
             dragVelocityX = dragVelocityX,
             facingLeft = facingLeft,
-            tapCount = tapCount,
-            thermalState = thermalState,
-            showThermalBadge = thermalAlertEnabled && thermalState.level >= ThermalLevel.WARM
+            tapCount = tapCount
         )
     }
 }
@@ -135,9 +128,7 @@ private fun GameBallContent(
     isDragging: Boolean,
     dragVelocityX: Float,
     facingLeft: Boolean,
-    tapCount: Int,
-    thermalState: com.hutao.launcher.rust.DeviceThermalState,
-    showThermalBadge: Boolean
+    tapCount: Int
 ) {
     val fps = gameFps()
     val history = fpsHistory()
@@ -158,14 +149,12 @@ private fun GameBallContent(
             visible = showIcon
         ) {
             HuTaoMascotSprite(
-                mascotSize = 38.dp,
+                mascotSize = 30.dp,
                 isDragging = isDragging,
                 dragVelocityX = dragVelocityX,
                 facingLeft = facingLeft,
                 opened = opened,
-                tapCount = tapCount,
-                thermalState = thermalState,
-                showThermalBadge = showThermalBadge
+                tapCount = tapCount
             )
         }
 

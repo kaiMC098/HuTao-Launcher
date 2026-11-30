@@ -235,10 +235,6 @@ fun MainScreen(
                     )
                 }
 
-                com.hutao.launcher.ui.components.ThermalWarningOverlay(
-                    modifier = Modifier.align(Alignment.TopCenter)
-                )
-
                 TaskMenu(
                     isExpanded = isTaskMenuExpanded,
                     modifier = Modifier

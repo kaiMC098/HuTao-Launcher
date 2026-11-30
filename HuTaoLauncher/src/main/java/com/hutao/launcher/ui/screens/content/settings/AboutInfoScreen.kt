@@ -69,8 +69,6 @@ import com.hutao.launcher.library.LibraryInfo
 import com.hutao.launcher.library.libraryData
 import com.hutao.launcher.path.URL_PROJECT
 import com.hutao.launcher.rust.SystemDiagnosticsHelper
-import com.hutao.launcher.rust.ThermalLevel
-import com.hutao.launcher.rust.rememberDeviceThermalState
 import com.hutao.launcher.ui.base.BaseScreen
 import com.hutao.launcher.ui.components.AnimatedLazyColumn
 import com.hutao.launcher.ui.components.CardTitleLayout
@@ -645,22 +643,6 @@ private fun HuTaoOverviewAndTelemetryCard(
                     TelemetryLine(
                         label = stringResource(R.string.about_hutao_memory_label),
                         value = "${telemetry.ramAvailableMb} / ${telemetry.ramTotalMb} MB · Android ${telemetry.androidVersion} (API ${telemetry.apiLevel})"
-                    )
-                    val thermalState by rememberDeviceThermalState(enabled = true)
-                    val tempDisplay = if (thermalState.temperatureC > 0f) {
-                        val levelTag = when (thermalState.level) {
-                            ThermalLevel.CRITICAL -> "CRITICAL"
-                            ThermalLevel.HOT -> "HOT"
-                            ThermalLevel.WARM -> "WARM"
-                            ThermalLevel.NORMAL -> "Normal"
-                        }
-                        String.format(java.util.Locale.US, "%.1f°C · %s", thermalState.temperatureC, levelTag)
-                    } else {
-                        "—"
-                    }
-                    TelemetryLine(
-                        label = stringResource(R.string.about_hutao_temp_label),
-                        value = tempDisplay
                     )
                 }
             }
