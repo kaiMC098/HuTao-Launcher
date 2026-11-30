@@ -3224,4 +3224,21 @@
     <string name="about_hutao_dev_desc">HuTao-launcher Developer · Independent Kotlin Compose &amp; Rust Native Launcher</string>
     <string name="settings_launcher_notice_card_title">Home Notice Banner</string>
     <string name="settings_launcher_notice_card_summary">Show or hide the version notice banner on the Home screen</string>
+    <string name="settings_launcher_boost_card_title">HuTao Boost Card</string>
+    <string name="settings_launcher_boost_card_summary">Show quick RAM optimizer &amp; smart hardware tuner on Home</string>
+    <string name="settings_launcher_performance_mode_title">Ultra Smooth Mode</string>
+    <string name="settings_launcher_performance_mode_summary">Disable heavy particles, blur, and stagger animations for instant UI speed</string>
+    <string name="settings_launcher_curseforge_api_key_title">Custom CurseForge API Key</string>
+    <string name="settings_launcher_curseforge_api_key_summary">Optional. Leave blank to automatically search CurseForge via built-in MCIM proxy</string>
+    <string name="settings_launcher_oauth_client_id_title">Custom Azure OAuth Client ID</string>
+    <string name="settings_launcher_oauth_client_id_summary">Optional. Leave blank to sign in directly via built-in Microsoft WebView</string>
+    <string name="home_hutao_boost_title">HuTao Boost &amp; Optimizer</string>
+    <string name="home_hutao_boost_renderer">Rec: %1$s</string>
+    <string name="home_hutao_boost_ram_status">Free RAM: %1$d / %2$d MB</string>
+    <string name="home_hutao_boost_jvm_rec">Optimal JVM: %1$d MB</string>
+    <string name="home_hutao_boost_freed_result">Trimmed +%1$d MB · %2$d MB available now</string>
+    <string name="home_hutao_boost_applied">Applied %1$d MB JVM RAM, Auto Java &amp; Smooth Mode!</string>
+    <string name="home_hutao_boost_action_ram">Boost RAM</string>
+    <string name="home_hutao_boost_action_auto">Auto Optimize</string>
+    <string name="home_hutao_boost_chip_smooth">Ultra Smooth</string>
 </resources>

@@ -1488,4 +1488,21 @@
     <string name="about_hutao_dev_desc">Nhà phát triển HuTao-launcher · Kiến trúc Kotlin Compose &amp; Rust Native độc lập</string>
     <string name="settings_launcher_notice_card_title">Thẻ cảnh báo Trang chủ</string>
     <string name="settings_launcher_notice_card_summary">Bật hoặc tắt hiển thị thẻ thông báo thử nghiệm ở màn hình chính</string>
+    <string name="settings_launcher_boost_card_title">Thẻ HuTao Boost trên Trang chủ</string>
+    <string name="settings_launcher_boost_card_summary">Hiển thị công cụ dọn RAM và tối ưu phần cứng thông minh</string>
+    <string name="settings_launcher_performance_mode_title">Chế độ Siêu mượt (Giảm lag)</string>
+    <string name="settings_launcher_performance_mode_summary">Tắt hiệu ứng hạt nặng, độ mờ và hoạt ảnh chờ để cuộn trang mượt tuyệt đối</string>
+    <string name="settings_launcher_curseforge_api_key_title">CurseForge API Key tùy chỉnh</string>
+    <string name="settings_launcher_curseforge_api_key_summary">Tùy chọn. Để trống sẽ tự dùng MCIM Proxy toàn cầu (không bị lỗi 403)</string>
+    <string name="settings_launcher_oauth_client_id_title">Microsoft Azure Client ID tùy chỉnh</string>
+    <string name="settings_launcher_oauth_client_id_summary">Tùy chọn. Để trống sẽ tự đăng nhập trực tiếp trong app qua Microsoft WebView</string>
+    <string name="home_hutao_boost_title">HuTao Boost &amp; Tối ưu nhanh</string>
+    <string name="home_hutao_boost_renderer">Đề xuất: %1$s</string>
+    <string name="home_hutao_boost_ram_status">RAM trống: %1$d / %2$d MB</string>
+    <string name="home_hutao_boost_jvm_rec">JVM tối ưu: %1$d MB</string>
+    <string name="home_hutao_boost_freed_result">Đã giải phóng +%1$d MB · Hiện còn %2$d MB trống</string>
+    <string name="home_hutao_boost_applied">Đã áp dụng JVM %1$d MB, Auto Java &amp; Chế độ Siêu mượt!</string>
+    <string name="home_hutao_boost_action_ram">Tăng tốc RAM</string>
+    <string name="home_hutao_boost_action_auto">Tối ưu tự động</string>
+    <string name="home_hutao_boost_chip_smooth">Siêu mượt</string>
 </resources>

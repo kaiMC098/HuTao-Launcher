@@ -40,27 +40,29 @@ object SwapTimeline {
 
 
     /** 新页单项位移时长 */
-    const val ENTER_ITEM = 350
+    const val ENTER_ITEM = 240
     /** 新页单项淡入时长 */
-    const val ENTER_ALPHA = 200
+    const val ENTER_ALPHA = 150
     /** 新页进场相邻项错峰间隔 */
-    const val ENTER_STAGGER = 25
+    const val ENTER_STAGGER = 14
     /** 新页进场错峰封顶 */
-    const val ENTER_STAGGER_CAP = 250
+    const val ENTER_STAGGER_CAP = 110
 
 
 
     /** 通用内容动画的基准时长 */
-    const val CONTENT_BASE = 350
+    const val CONTENT_BASE = 240
     /** 退场位移距离相对进场位移距离的比例 */
     const val EXIT_DISTANCE_SCALE = 6f / 16f
 
 
 
     /**
-     * @return 页面切换动画是否关闭
+     * @return 页面切换动画是否关闭（性能模式开启时自动跳过错峰动画）
      */
-    fun isSwapClosed(): Boolean = !LauncherSettings.launcherSwapAnimEnabled.flow.value
+    fun isSwapClosed(): Boolean =
+        LauncherSettings.launcherPerformanceMode.flow.value ||
+            !LauncherSettings.launcherSwapAnimEnabled.flow.value
 
     /**
      * @return 速度倍率

@@ -21,9 +21,11 @@ package com.hutao.launcher.ui.screens.content
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.webkit.CookieManager
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import com.hutao.launcher.game.account.microsoft.MicrosoftWebAuthBridge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -132,6 +134,18 @@ fun WebViewScreen(
                     factory = {
                         WebView(context).apply {
                             webViewClient = object : WebViewClient() {
+                                override fun shouldOverrideUrlLoading(
+                                    view: WebView?,
+                                    request: WebResourceRequest?
+                                ): Boolean {
+                                    val targetUrl = request?.url?.toString() ?: return false
+                                    if (MicrosoftWebAuthBridge.onRedirectUrl(targetUrl)) {
+                                        view?.stopLoading()
+                                        return true
+                                    }
+                                    return false
+                                }
+
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     super.onPageFinished(view, url)
                                     webUrl = url ?: ""
@@ -140,6 +154,11 @@ fun WebViewScreen(
 
                                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                     super.onPageStarted(view, url, favicon)
+                                    if (url != null && MicrosoftWebAuthBridge.onRedirectUrl(url)) {
+                                        view?.stopLoading()
+                                        isWebLoading = false
+                                        return
+                                    }
                                     webUrl = url ?: ""
                                     isWebLoading = true
                                 }
@@ -161,6 +180,7 @@ fun WebViewScreen(
 
             DisposableEffect(Unit) {
                 onDispose {
+                    MicrosoftWebAuthBridge.cancelActive()
                     webViewHolder.value?.apply {
                         stopLoading()
                         loadUrl("about:blank")

@@ -22,6 +22,7 @@ import android.os.Build
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.materialkolor.PaletteStyle
+import com.hutao.launcher.BuildKeys
 import com.hutao.launcher.setting.enums.ActionMenuSide
 import com.hutao.launcher.setting.enums.AppLanguage
 import com.hutao.launcher.setting.enums.BackgroundBlur
@@ -76,6 +77,26 @@ object LauncherSettings : SettingsRegistry() {
      * 是否在主界面显示版本提示卡片
      */
     val launcherShowNoticeCard = boolSetting("launcherShowNoticeCard", true)
+
+    /**
+     * 是否在主界面显示 HuTao Boost 性能优化卡片
+     */
+    val launcherShowBoostCard = boolSetting("launcherShowBoostCard", true)
+
+    /**
+     * 流畅性能模式（关闭粒子/模糊与列表错峰动画，提升低中端设备流畅度）
+     */
+    val launcherPerformanceMode = boolSetting("launcherPerformanceMode", false)
+
+    /**
+     * 可选：自定义 CurseForge API Key（留空将自动通过 MCIM 代理搜索）
+     */
+    val curseForgeApiKey = stringSetting("curseForgeApiKey", "")
+
+    /**
+     * 可选：自定义 Microsoft Azure OAuth Client ID（留空将自动使用内置 WebView 登录）
+     */
+    val oauthClientId = stringSetting("oauthClientId", "")
 
     /**
      * 启用页面切换动画
@@ -141,3 +162,11 @@ object LauncherSettings : SettingsRegistry() {
         MirrorSourceType.LEGACY_NAMES
     )
 }
+
+fun effectiveCurseForgeApiKey(): String =
+    runCatching { LauncherSettings.curseForgeApiKey.getValue().trim() }.getOrDefault("")
+        .ifBlank { BuildKeys.CURSEFORGE_API.trim() }
+
+fun effectiveOAuthClientId(): String =
+    runCatching { LauncherSettings.oauthClientId.getValue().trim() }.getOrDefault("")
+        .ifBlank { BuildKeys.OAUTH_CLIENT_ID.trim() }

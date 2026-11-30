@@ -506,10 +506,43 @@ private class BatDrawer(
     }
 
     /**
-     * 底部火焰带
+     * 底部火焰带（缓存渐变着色器，避免每帧分配对象导致 GC 卡顿）
      */
+    private var cachedWidth = -1f
+    private var cachedHeight = -1f
+    private var cachedColorKey = 0
+    private val cachedBandShaders = arrayOfNulls<LinearGradient>(LAYER_SCALES.size)
+    private var cachedWaveShader: LinearGradient? = null
+    private val waveShaderMatrix = Matrix()
+
+    private fun ensureBandShaders(width: Float, height: Float) {
+        val colorKey = wispCore xor (wispHalo shl 1)
+        if (cachedWidth == width && cachedHeight == height && cachedColorKey == colorKey) return
+        cachedWidth = width
+        cachedHeight = height
+        cachedColorKey = colorKey
+        val bandHeight = BAND_HEIGHT_DP * simulator.density
+        for (layer in LAYER_SCALES.indices) {
+            val layerHeight = bandHeight * LAYER_SCALES[layer]
+            val color = if (layer == LAYER_SCALES.lastIndex) wispCore else wispHalo
+            cachedBandShaders[layer] = LinearGradient(
+                0f, height, 0f, height - layerHeight,
+                color, color and 0x00FFFFFF,
+                Shader.TileMode.CLAMP
+            )
+        }
+        val period = (width / BAND_WAVE_COUNT).coerceAtLeast(1f)
+        cachedWaveShader = LinearGradient(
+            0f, 0f, period, 0f,
+            intArrayOf(wispCore and 0x00FFFFFF, wispCore, wispCore and 0x00FFFFFF),
+            floatArrayOf(0f, 0.5f, 1f),
+            Shader.TileMode.REPEAT
+        )
+    }
+
     private fun drawFlameBand(canvas: Canvas, paint: Paint, width: Float, height: Float) {
         if (width <= 0f || height <= 0f) return
+        ensureBandShaders(width, height)
         val clock = simulator.clock
         val density = simulator.density
         val bandHeight = BAND_HEIGHT_DP * density
@@ -518,31 +551,23 @@ private class BatDrawer(
         for (layer in LAYER_SCALES.indices) {
             val scale = LAYER_SCALES[layer]
             val layerHeight = bandHeight * scale
-            val color = if (layer == LAYER_SCALES.lastIndex) wispCore else wispHalo
             buildWavePath(path, width, height, layerHeight, clock * LAYER_SPEEDS[layer], layer * 1.7f)
 
-            paint.shader = LinearGradient(
-                0f, height, 0f, height - layerHeight,
-                color, color and 0x00FFFFFF,
-                Shader.TileMode.CLAMP
-            )
+            paint.shader = cachedBandShaders[layer]
             paint.alpha = (LAYER_ALPHAS[layer] * breathing * 255f).toInt().coerceIn(0, 255)
             canvas.drawPath(path, paint)
 
             if (layer == LAYER_SCALES.lastIndex) {
-                // 前层叠加滚动的波浪化透明度
-                val period = width / BAND_WAVE_COUNT
-                paint.shader = LinearGradient(
-                    0f, 0f, period, 0f,
-                    intArrayOf(color and 0x00FFFFFF, color, color and 0x00FFFFFF),
-                    floatArrayOf(0f, 0.5f, 1f),
-                    Shader.TileMode.REPEAT
-                ).apply {
+                val period = (width / BAND_WAVE_COUNT).coerceAtLeast(1f)
+                val waveShader = cachedWaveShader
+                if (waveShader != null) {
                     val offset = (clock * BAND_WAVE_SPEED_DP * density) % period
-                    setLocalMatrix(Matrix().apply { postTranslate(-offset, 0f) })
+                    waveShaderMatrix.setTranslate(-offset, 0f)
+                    waveShader.setLocalMatrix(waveShaderMatrix)
+                    paint.shader = waveShader
+                    paint.alpha = (0.55f * breathing * 255f).toInt().coerceIn(0, 255)
+                    canvas.drawPath(path, paint)
                 }
-                paint.alpha = (0.55f * breathing * 255f).toInt().coerceIn(0, 255)
-                canvas.drawPath(path, paint)
             }
         }
         paint.alpha = 255

@@ -538,6 +538,7 @@ private fun PetModelContent(
         }
     }
 
+    val perfMode = LauncherSettings.launcherPerformanceMode.state
     PetModelView(
         modifier = modifier,
         skin = skinBytes,
@@ -545,7 +546,7 @@ private fun PetModelContent(
         arm = armModel,
         yaw = yaw,
         lightAzimuth = lightAzimuth,
-        animation = PetAnimation.Idle,
+        animation = if (perfMode) null else PetAnimation.Idle,
         tapReaction = PetTapReaction.Interact,
         dragYaw = false
     )

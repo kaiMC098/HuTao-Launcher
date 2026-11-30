@@ -20,31 +20,49 @@ package com.hutao.launcher.ui.screens.content.home
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.movtery.cardgrid.model.CardLimits
 import com.movtery.cardgrid.model.CardType
 import com.hutao.launcher.BuildKeys
 import com.hutao.launcher.R
+import com.hutao.launcher.rust.BoostResult
+import com.hutao.launcher.rust.HuTaoOptimizer
 import com.hutao.launcher.setting.LauncherSettings
 import com.hutao.launcher.ui.components.BackgroundCard
 import com.hutao.launcher.ui.screens.content.home.server.ServerCardContent
 import com.hutao.launcher.ui.screens.content.home.version.VersionCardContent
+import kotlinx.coroutines.launch
 
 /** 系统卡片（不可变更），由启动器自行提供并绘制在网格之外 */
 class SystemCard(val id: String, val content: @Composable () -> Unit)
@@ -101,9 +119,179 @@ object HomeCards {
     val userCardTypes: List<CardType> = listOf(versionCardType, serverCardType)
 
     /** 系统卡片（支持在设置或卡片右上角开关） */
-    fun systemCards(showNoticeCard: Boolean = true): List<SystemCard> = buildList {
+    fun systemCards(
+        showNoticeCard: Boolean = true,
+        showBoostCard: Boolean = true
+    ): List<SystemCard> = buildList {
         if (showNoticeCard) {
             add(debugWarningCard())
+        }
+        if (showBoostCard) {
+            add(huTaoBoostCard())
+        }
+    }
+
+    /**
+     * HuTao Boost & Smart Optimizer: dọn RAM, tối ưu bộ nhớ JVM & chế độ Siêu mượt
+     */
+    @OptIn(ExperimentalLayoutApi::class)
+    private fun huTaoBoostCard() = SystemCard(id = "system_hutao_boost") {
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        var rec by remember { mutableStateOf(HuTaoOptimizer.getRecommendation(context)) }
+        var boostResult by remember { mutableStateOf<BoostResult?>(null) }
+        var presetApplied by remember { mutableStateOf(false) }
+        var isBoosting by remember { mutableStateOf(false) }
+        val perfMode = LauncherSettings.launcherPerformanceMode.state
+
+        val usedFraction = if (rec.ramTotalMb > 0L) {
+            ((rec.ramTotalMb - rec.ramAvailableMb).toFloat() / rec.ramTotalMb.toFloat()).coerceIn(0f, 1f)
+        } else 0f
+
+        BackgroundCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(20.dp),
+                            painter = painterResource(R.drawable.ic_build_filled),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = stringResource(R.string.home_hutao_boost_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    IconButton(
+                        modifier = Modifier.size(28.dp),
+                        onClick = { LauncherSettings.launcherShowBoostCard.save(false) }
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(18.dp),
+                            painter = painterResource(R.drawable.ic_close),
+                            contentDescription = stringResource(R.string.generic_close)
+                        )
+                    }
+                }
+
+                Text(
+                    text = "${rec.socLabel} · ${rec.gpuLabel} · ${stringResource(R.string.home_hutao_boost_renderer, rec.recommendedRenderer)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.alpha(0.88f)
+                )
+
+                LinearProgressIndicator(
+                    progress = { usedFraction },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(
+                            R.string.home_hutao_boost_ram_status,
+                            rec.ramAvailableMb,
+                            rec.ramTotalMb
+                        ),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.home_hutao_boost_jvm_rec,
+                            rec.recommendedRamMb
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                boostResult?.let { res ->
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f),
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            text = stringResource(
+                                R.string.home_hutao_boost_freed_result,
+                                res.freedMb,
+                                res.availableAfterMb
+                            ),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+
+                if (presetApplied) {
+                    Text(
+                        text = stringResource(R.string.home_hutao_boost_applied, rec.recommendedRamMb),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Button(
+                        enabled = !isBoosting,
+                        onClick = {
+                            scope.launch {
+                                isBoosting = true
+                                val res = HuTaoOptimizer.boostDeviceMemory(context)
+                                boostResult = res
+                                rec = HuTaoOptimizer.getRecommendation(context)
+                                isBoosting = false
+                            }
+                        },
+                        contentPadding = ButtonDefaults.ContentPadding
+                    ) {
+                        Text(text = stringResource(R.string.home_hutao_boost_action_ram))
+                    }
+
+                    FilledTonalButton(
+                        onClick = {
+                            rec = HuTaoOptimizer.applySmartPreset(context)
+                            presetApplied = true
+                        }
+                    ) {
+                        Text(text = stringResource(R.string.home_hutao_boost_action_auto))
+                    }
+
+                    FilterChip(
+                        selected = perfMode,
+                        onClick = {
+                            LauncherSettings.launcherPerformanceMode.save(!perfMode)
+                        },
+                        label = {
+                            Text(text = stringResource(R.string.home_hutao_boost_chip_smooth))
+                        }
+                    )
+                }
+            }
         }
     }
 

@@ -55,7 +55,7 @@ class FestivalEffectsEngine : TextureView.SurfaceTextureListener {
     private var frameCallback: Choreographer.FrameCallback? = null
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val framePacer = FramePacer()
+    private var framePacer = FramePacer()
     private var effects: List<Pair<ParticleSimulator, EffectDrawer>> = emptyList()
 
     @Volatile
@@ -194,6 +194,12 @@ class FestivalEffectsEngine : TextureView.SurfaceTextureListener {
         val config = pendingConfig
 
         val needsRebuild = effects.isEmpty() || config.types != configuredTypes
+        val targetFrameNanos = if (config.types == listOf(FestivalEffectType.HUTAO_EMBERS)) {
+            1_000_000_000L / 30L
+        } else {
+            FramePacer.DEFAULT_TARGET_FRAME_NANOS
+        }
+        framePacer = FramePacer(targetFrameNanos = targetFrameNanos)
 
         if (needsRebuild) {
             configuredTypes = config.types

@@ -20,6 +20,7 @@ package com.hutao.launcher.path
 
 import com.hutao.launcher.BuildConfig
 import com.hutao.launcher.BuildKeys
+import com.hutao.launcher.setting.LauncherSettings
 import com.hutao.launcher.utils.network.ResilientDns
 import com.hutao.launcher.utils.network.TLSSecurity
 import io.ktor.client.HttpClient
@@ -69,6 +70,10 @@ private fun isCurseForgeHost(host: String): Boolean =
             host == CURSEFORGE_CDN_SUFFIX ||
             host.endsWith(".$CURSEFORGE_CDN_SUFFIX")
 
+private fun currentCurseForgeApiKey(): String =
+    runCatching { LauncherSettings.curseForgeApiKey.getValue().trim() }.getOrDefault("")
+        .ifBlank { BuildKeys.CURSEFORGE_API.trim() }
+
 /**
  * An [Interceptor] for CurseForge API requests.
  *
@@ -78,7 +83,7 @@ private fun isCurseForgeHost(host: String): Boolean =
 private val CURSEFORGE_INTERCEPTOR = Interceptor { chain ->
     val request = chain.request()
     if (isCurseForgeHost(request.url.host)) {
-        val apiKey = BuildKeys.CURSEFORGE_API
+        val apiKey = currentCurseForgeApiKey()
         if (apiKey.isNotBlank()) {
             val newRequest = request.newBuilder()
                 .header("x-api-key", apiKey)
@@ -143,7 +148,7 @@ val GLOBAL_CLIENT = HttpClient(OkHttp) {
 }.apply {
     requestPipeline.intercept(HttpRequestPipeline.State) {
         if (isCurseForgeHost(context.url.host)) {
-            val apiKey = BuildKeys.CURSEFORGE_API
+            val apiKey = currentCurseForgeApiKey()
             if (apiKey.isNotBlank()) {
                 context.header("x-api-key", apiKey)
             }

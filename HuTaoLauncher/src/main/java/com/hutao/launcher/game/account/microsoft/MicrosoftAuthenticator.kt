@@ -18,11 +18,13 @@
 
 package com.hutao.launcher.game.account.microsoft
 
+import android.net.Uri
 import com.hutao.launcher.BuildKeys
 import com.hutao.launcher.game.account.Account
 import com.hutao.launcher.game.account.AccountType
 import com.hutao.launcher.game.account.AccountsManager
 import com.hutao.launcher.game.account.CredentialsExpiredException
+import com.hutao.launcher.setting.effectiveOAuthClientId
 import com.hutao.launcher.game.account.microsoft.MinecraftProfileException.ExceptionStatus.BLOCKED_IP
 import com.hutao.launcher.game.account.microsoft.MinecraftProfileException.ExceptionStatus.FREQUENT
 import com.hutao.launcher.game.account.microsoft.XboxLoginException.ExceptionStatus.BANNED
@@ -67,6 +69,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.Parameters
 import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -98,16 +101,100 @@ const val XBL_AUTH_URL = "https://user.auth.xboxlive.com"
 const val XSTS_AUTH_URL = "https://xsts.auth.xboxlive.com"
 const val MINECRAFT_SERVICES_URL = "https://api.minecraftservices.com"
 
+const val MOJANG_PUBLIC_CLIENT_ID = "00000000402b5328"
+const val LIVE_OAUTH_REDIRECT_URL = "https://login.live.com/oauth20_desktop.srf"
+const val LIVE_OAUTH_SCOPE = "service::user.auth.xboxlive.com::MBI_SSL"
+
+fun buildLiveAuthorizeUrl(): String =
+    "$LIVE_AUTH_URL/oauth20_authorize.srf" +
+        "?client_id=$MOJANG_PUBLIC_CLIENT_ID" +
+        "&response_type=code" +
+        "&redirect_uri=${Uri.encode(LIVE_OAUTH_REDIRECT_URL)}" +
+        "&scope=${Uri.encode(LIVE_OAUTH_SCOPE)}" +
+        "&prompt=select_account"
+
+object MicrosoftWebAuthBridge {
+    private val lock = Any()
+    private var activeDeferred: CompletableDeferred<String>? = null
+
+    fun startSession(): CompletableDeferred<String> = synchronized(lock) {
+        activeDeferred?.cancel(CancellationException("Superseded by a new login attempt"))
+        CompletableDeferred<String>().also { activeDeferred = it }
+    }
+
+    fun onRedirectUrl(url: String): Boolean {
+        if (!url.startsWith(LIVE_OAUTH_REDIRECT_URL)) return false
+        val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
+        val code = uri.getQueryParameter("code")
+        val error = uri.getQueryParameter("error")
+        val errorDesc = uri.getQueryParameter("error_description")
+
+        val deferred = synchronized(lock) {
+            val current = activeDeferred
+            activeDeferred = null
+            current
+        }
+        if (deferred != null) {
+            when {
+                !code.isNullOrBlank() -> deferred.complete(code)
+                error == "access_denied" -> deferred.cancel(CancellationException("Authentication cancelled by user"))
+                !error.isNullOrBlank() -> deferred.completeExceptionally(
+                    IllegalStateException(errorDesc ?: error)
+                )
+                else -> deferred.cancel(CancellationException("Missing authorization code"))
+            }
+        }
+        return true
+    }
+
+    fun cancelActive() {
+        val deferred = synchronized(lock) {
+            val current = activeDeferred
+            activeDeferred = null
+            current
+        }
+        deferred?.cancel(CancellationException("Authentication cancelled"))
+    }
+}
+
+suspend fun exchangeLiveAuthorizationCode(
+    code: String,
+    context: CoroutineContext
+): TokenResponse = coroutineScope {
+    Logger.debug(TAG, "Exchanging Live authorization code for access token")
+    val response = withRetry {
+        submitForm<JsonObject>(
+            url = "$LIVE_AUTH_URL/oauth20_token.srf",
+            parameters = Parameters.build {
+                append("client_id", MOJANG_PUBLIC_CLIENT_ID)
+                append("code", code)
+                append("grant_type", "authorization_code")
+                append("redirect_uri", LIVE_OAUTH_REDIRECT_URL)
+                append("scope", LIVE_OAUTH_SCOPE)
+            },
+            context = context
+        )
+    }
+    TokenResponse(
+        accessToken = response["access_token"].text(),
+        refreshToken = response["refresh_token"]?.jsonPrimitive?.content.orEmpty(),
+        expiresIn = response["expires_in"]?.jsonPrimitive?.int ?: 0
+    )
+}
+
 /**
  * 从 Microsoft 身份验证终端节点获取设备代码响应
  * 设备代码用于在单独的设备或浏览器上授权用户
  */
 suspend fun fetchDeviceCodeResponse(context: CoroutineContext): DeviceCodeResponse = coroutineScope {
+    val clientId = effectiveOAuthClientId().ifBlank {
+        throw IllegalStateException("OAUTH_CLIENT_ID is empty")
+    }
     withRetry {
         submitForm(
             url = "$MICROSOFT_AUTH_URL$TENANT/oauth2/v2.0/devicecode",
             parameters = Parameters.build {
-                append("client_id", BuildKeys.OAUTH_CLIENT_ID)
+                append("client_id", clientId)
                 append("scope", SCOPES.joinToString(" "))
             },
             context = context
@@ -149,7 +236,7 @@ suspend fun getTokenResponse(
                     formParameters = Parameters.build {
                         append("grant_type", "urn:ietf:params:oauth:grant-type:device_code")
                         append("device_code", codeResponse.deviceCode)
-                        append("client_id", BuildKeys.OAUTH_CLIENT_ID)
+                        append("client_id", effectiveOAuthClientId())
                         append("tenant", TENANT)
                     }
                 ) {
@@ -284,27 +371,41 @@ private suspend fun refreshAccessToken(
 ): Pair<String, String> {
     update(AsyncStatus.GETTING_ACCESS_TOKEN)
 
-    return withRetry {
+    val customClientId = effectiveOAuthClientId()
+    val candidates = buildList {
+        if (customClientId.isNotBlank()) add(customClientId to false)
+        add(MOJANG_PUBLIC_CLIENT_ID to true)
+    }
+
+    var lastClientError: ClientRequestException? = null
+    for ((clientId, isLivePublic) in candidates) {
         try {
-            val response = submitForm<JsonObject>(
-                url = "$LIVE_AUTH_URL/oauth20_token.srf",
-                parameters = Parameters.build {
-                    append("client_id", BuildKeys.OAUTH_CLIENT_ID)
-                    append("refresh_token", refreshToken)
-                    append("grant_type", "refresh_token")
-                },
-                context = context
-            )
-            Pair(
+            val response = withRetry {
+                submitForm<JsonObject>(
+                    url = "$LIVE_AUTH_URL/oauth20_token.srf",
+                    parameters = Parameters.build {
+                        append("client_id", clientId)
+                        append("refresh_token", refreshToken)
+                        append("grant_type", "refresh_token")
+                        if (isLivePublic) {
+                            append("redirect_uri", LIVE_OAUTH_REDIRECT_URL)
+                            append("scope", LIVE_OAUTH_SCOPE)
+                        }
+                    },
+                    context = context
+                )
+            }
+            return Pair(
                 response["access_token"].text(),
                 response["refresh_token"]?.jsonPrimitive?.content ?: refreshToken
             )
         } catch (e: ClientRequestException) {
-            //刷新令牌已被撤销或失效，无法自动恢复
             if (e.errorCode() == "invalid_grant") throw CredentialsExpiredException()
-            throw e
+            lastClientError = e
+            if (customClientId.isBlank()) throw e
         }
     }
+    throw lastClientError ?: CredentialsExpiredException()
 }
 
 private suspend fun authenticateXBL(accessToken: String, update: (AsyncStatus) -> Unit): Pair<String, String> {

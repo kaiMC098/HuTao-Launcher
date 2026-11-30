@@ -18,17 +18,12 @@
 
 package com.hutao.launcher.ui.theme.festivals
 
-import android.app.Activity
 import android.content.Context
-import android.content.ContextWrapper
 import android.database.ContentObserver
-import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.view.Display
 import android.view.TextureView
-import android.view.Window
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -49,7 +44,8 @@ fun FestivalEffects(
     festivals: List<Festival>,
     modifier: Modifier = Modifier,
 ) {
-    val enableEffects = LauncherSettings.launcherFestivalEffects.state
+    val enableEffects = LauncherSettings.launcherFestivalEffects.state &&
+        !LauncherSettings.launcherPerformanceMode.state
     val effectTypes = remember(festivals) {
         FestivalEffectType.of(festivals).ifEmpty { listOf(FestivalEffectType.HUTAO_EMBERS) }
     }
@@ -96,31 +92,6 @@ fun FestivalEffects(
 
     LaunchedEffect(inForeground) {
         engine.setActive(inForeground)
-    }
-
-    // 效果运行期间保持当前刷新率
-    val context = LocalContext.current
-    DisposableEffect(inForeground) {
-        if (inForeground) {
-            val display = context.getSystemService(DisplayManager::class.java)
-                ?.getDisplay(Display.DEFAULT_DISPLAY)
-
-            val rate = display?.mode?.refreshRate ?: 0f
-            val window = context.findActivityWindow()
-            if (window != null && rate > 0f) {
-                window.attributes = window.attributes.apply {
-                    preferredRefreshRate = rate
-                }
-            }
-        }
-        onDispose {
-            val window = context.findActivityWindow()
-            if (window != null && window.attributes.preferredRefreshRate != 0f) {
-                window.attributes = window.attributes.apply {
-                    preferredRefreshRate = 0f
-                }
-            }
-        }
     }
 }
 
@@ -174,10 +145,4 @@ private fun rememberInForeground(): Boolean {
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }.value
-}
-
-private tailrec fun Context.findActivityWindow(): Window? = when (this) {
-    is Activity -> window
-    is ContextWrapper -> baseContext.findActivityWindow()
-    else -> null
 }

@@ -387,7 +387,11 @@ class MainActivity : BaseAppCompatActivity() {
                             screenBackStackModel.mainScreen.backStack.navigateToWeb(url)
                         },
                         backToMain = {
-                            screenBackStackModel.mainScreen.clearWith(NormalNavKey.LauncherMain)
+                            if (screenBackStackModel.mainScreen.currentKey is NormalNavKey.WebScreen) {
+                                screenBackStackModel.mainScreen.backStack.removeLastOrNull()
+                            } else {
+                                screenBackStackModel.mainScreen.clearWith(NormalNavKey.LauncherMain)
+                            }
                         },
                         checkIfInWebScreen = {
                             screenBackStackModel.mainScreen.currentKey is NormalNavKey.WebScreen

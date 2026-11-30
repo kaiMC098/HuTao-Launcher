@@ -79,6 +79,9 @@ import com.hutao.launcher.game.version.installed.Version
 import com.hutao.launcher.game.version.installed.utils.isBiggerVer
 import com.hutao.launcher.game.version.installed.utils.isLowerVer
 import com.hutao.launcher.setting.LauncherSettings
+import com.hutao.launcher.rust.HuTaoOptimizer
+import com.hutao.launcher.setting.LauncherSettings
+import com.hutao.launcher.setting.effectiveOAuthClientId
 import com.hutao.launcher.setting.enums.BackgroundBlur
 import com.hutao.launcher.ui.AndroidStringText
 import com.hutao.launcher.ui.androidText
@@ -356,17 +359,24 @@ fun LaunchGameOperation(
                 }
 
                 if (selectLoginMethod) {
-                    MicrosoftLoginMethodDialog(
-                        onDismissRequest = {
+                    if (effectiveOAuthClientId().isBlank()) {
+                        LaunchedEffect(Unit) {
                             selectLoginMethod = false
-                        },
-                        onSystemBrowser = {
-                            startReloginLogin(true)
-                        },
-                        onInternalBrowser = {
                             startReloginLogin(false)
                         }
-                    )
+                    } else {
+                        MicrosoftLoginMethodDialog(
+                            onDismissRequest = {
+                                selectLoginMethod = false
+                            },
+                            onSystemBrowser = {
+                                startReloginLogin(true)
+                            },
+                            onInternalBrowser = {
+                                startReloginLogin(false)
+                            }
+                        )
+                    }
                 } else {
                     MicrosoftReloginDialog(
                         onDismissRequest = {
@@ -444,6 +454,7 @@ fun LaunchGameOperation(
             LaunchedEffect(Unit) {
                 val version = operation.version
                 val quickPlay = operation.quickPlay
+                HuTaoOptimizer.quickPreLaunchTrim(activity)
                 version.apply {
                     offlineAccountLogin = false
                     quickPlaySingle = quickPlay

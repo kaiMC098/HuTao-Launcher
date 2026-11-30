@@ -202,6 +202,7 @@ jobs:
 
           if [ "${{ matrix.arch }}" = "arm64" ]; then
             ./gradlew :HuTaoLauncher:testDebugUnitTest -Darch=${{ matrix.arch }} --no-daemon \
+              --tests "com.hutao.launcher.rust.*" \
               --tests "com.hutao.launcher.upgrade.HuTaoUpdaterTest" \
               --tests "com.hutao.launcher.ui.theme.festivals.*" \
               --tests "com.hutao.launcher.utils.network.TLSSecurityTest" \

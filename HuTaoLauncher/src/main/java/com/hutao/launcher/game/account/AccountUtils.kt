@@ -32,13 +32,17 @@ import com.hutao.launcher.game.account.auth_server.data.AuthServer
 import com.hutao.launcher.game.account.auth_server.getAuthServeInfo
 import com.hutao.launcher.game.account.microsoft.AsyncStatus
 import com.hutao.launcher.game.account.microsoft.AuthType
+import com.hutao.launcher.game.account.microsoft.MicrosoftWebAuthBridge
 import com.hutao.launcher.game.account.microsoft.MinecraftProfileException
 import com.hutao.launcher.game.account.microsoft.NotPurchasedMinecraftException
 import com.hutao.launcher.game.account.microsoft.XboxLoginException
+import com.hutao.launcher.game.account.microsoft.buildLiveAuthorizeUrl
+import com.hutao.launcher.game.account.microsoft.exchangeLiveAuthorizationCode
 import com.hutao.launcher.game.account.microsoft.fetchDeviceCodeResponse
 import com.hutao.launcher.game.account.microsoft.getTokenResponse
 import com.hutao.launcher.game.account.microsoft.microsoftAuthAsync
 import com.hutao.launcher.game.account.microsoft.toLocal
+import com.hutao.launcher.setting.effectiveOAuthClientId
 import com.hutao.launcher.path.DOWNLOAD_OKHTTP_CLIENT
 import com.hutao.launcher.path.URL_USER_AGENT
 import com.hutao.launcher.ui.AndroidStringText
@@ -119,44 +123,67 @@ fun microsoftLogin(
         dispatcher = Dispatchers.IO,
         task = { task ->
             Logger.info(TAG, "Starting Microsoft account login")
-            task.updateProgress(-1f)
-            task.updateMessage(androidText(R.string.account_microsoft_fetch_device_code))
-            val deviceCode = fetchDeviceCodeResponse(coroutineContext)
-            Logger.debug(TAG, "Device code received, verification url: ${deviceCode.verificationUrl}, expires in ${deviceCode.expiresIn}s")
-            withContext(Dispatchers.Main) {
-                copyText(COPY_LABEL_DEVICE_CODE, deviceCode.userCode, context, false)
-            }
-            showToast(
-                androidText(R.string.account_microsoft_coped_device_code, deviceCode.userCode),
-                Toast.LENGTH_SHORT
-            )
-            if (useSystemBrowser) {
-                toSystemBrowser(deviceCode.verificationUrl)
-            } else {
-                toWeb(deviceCode.verificationUrl)
-            }
-            task.updateProgress(-1f)
-            task.updateMessage(androidText(R.string.account_microsoft_get_token, deviceCode.userCode))
-            val tokenResponse = getTokenResponse(deviceCode, coroutineContext) { time ->
+            val customClientId = effectiveOAuthClientId()
+            val tokenResponse = if (customClientId.isNotBlank()) {
+                task.updateProgress(-1f)
+                task.updateMessage(androidText(R.string.account_microsoft_fetch_device_code))
+                val deviceCode = fetchDeviceCodeResponse(coroutineContext)
+                Logger.debug(TAG, "Device code received, verification url: ${deviceCode.verificationUrl}, expires in ${deviceCode.expiresIn}s")
+                withContext(Dispatchers.Main) {
+                    copyText(COPY_LABEL_DEVICE_CODE, deviceCode.userCode, context, false)
+                }
+                showToast(
+                    androidText(R.string.account_microsoft_coped_device_code, deviceCode.userCode),
+                    Toast.LENGTH_SHORT
+                )
                 if (useSystemBrowser) {
-                    //验证在系统浏览器中进行
-                    false
+                    toSystemBrowser(deviceCode.verificationUrl)
                 } else {
-                    (!checkIfInWebScreen()).also { exit ->
-                        if (exit && time > 0) {
-                            //如果已退出网页，则视为用户想要退出登录
-                            //弹出提示
-                            Logger.debug(TAG, "User left the web page during device code polling")
-                            showToast(
-                                androidText(R.string.account_microsoft_exit_by_user),
-                                Toast.LENGTH_LONG
-                            )
+                    toWeb(deviceCode.verificationUrl)
+                }
+                task.updateProgress(-1f)
+                task.updateMessage(androidText(R.string.account_microsoft_get_token, deviceCode.userCode))
+                getTokenResponse(deviceCode, coroutineContext) { time ->
+                    if (useSystemBrowser) {
+                        //验证在系统浏览器中进行
+                        false
+                    } else {
+                        (!checkIfInWebScreen()).also { exit ->
+                            if (exit && time > 0) {
+                                //如果已退出网页，则视为用户想要退出登录
+                                //弹出提示
+                                Logger.debug(TAG, "User left the web page during device code polling")
+                                showToast(
+                                    androidText(R.string.account_microsoft_exit_by_user),
+                                    Toast.LENGTH_LONG
+                                )
+                            }
                         }
                     }
+                }.also {
+                    if (!useSystemBrowser) {
+                        backToMain()
+                    }
                 }
-            }
-            if (!useSystemBrowser) {
-                backToMain()
+            } else {
+                task.updateProgress(0.1f)
+                task.updateMessage(androidText(R.string.account_microsoft_login_method_internal_browser))
+                val deferredCode = MicrosoftWebAuthBridge.startSession()
+                withContext(Dispatchers.Main) {
+                    toWeb(buildLiveAuthorizeUrl())
+                }
+                val authCode = try {
+                    deferredCode.await()
+                } catch (c: CancellationException) {
+                    MicrosoftWebAuthBridge.cancelActive()
+                    throw c
+                }
+                withContext(Dispatchers.Main) {
+                    backToMain()
+                }
+                task.updateProgress(0.2f)
+                task.updateMessage(androidText(R.string.account_microsoft_getting_access_token))
+                exchangeLiveAuthorizationCode(authCode, coroutineContext)
             }
             val account = microsoftAuth(
                 AuthType.Access,

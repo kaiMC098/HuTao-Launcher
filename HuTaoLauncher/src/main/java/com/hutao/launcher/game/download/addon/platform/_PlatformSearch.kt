@@ -30,6 +30,7 @@ import com.hutao.launcher.game.download.addon.platform.modrinth.ModrinthSearcher
 import com.hutao.launcher.game.download.addon.platform.modrinth.models.ModrinthVersion
 import com.hutao.launcher.game.download.addon.utils.localizedModSearchKeywords
 import com.hutao.launcher.setting.LauncherSettings
+import com.hutao.launcher.setting.effectiveCurseForgeApiKey
 import com.hutao.launcher.ui.screens.content.download.addon.elements.DownloadAddonState
 import com.hutao.launcher.ui.screens.content.download.addon.elements.SearchAddonState
 import com.hutao.launcher.utils.isChinaMainland
@@ -107,22 +108,28 @@ suspend fun <E: AbstractPlatformSearcher, T> mirroredPlatformSearcher(
 }
 
 /**
- * 镜像源只能在中国地区使用
+ * CurseForge 搜索源链：
+ * - 若未配置有效 CurseForge API Key，全球统一直连 MCIM Proxy（避免 403 Forbidden）
+ * - 若已配置 API Key，则按镜像策略串联官方与 MCIM 兜底
  */
 fun mirroredCurseForgeSource(
     enabledMirror: Boolean = isChinaMainland()
 ): List<CurseForgeSearcher> {
+    val hasApiKey = effectiveCurseForgeApiKey().isNotBlank()
+    if (!hasApiKey) {
+        return listOf(mirrorCurseForgeSearcher)
+    }
     val source = resolveMirrorPriority(LauncherSettings.addonPlatformSource.getValue(), mainland = enabledMirror)
     val mirrorSource = mirrorCurseForgeSearcher.takeIf { enabledMirror }
     return when (source) {
-        MirrorPriority.OFFICIAL -> listOf(curseForgeSearcher)
+        MirrorPriority.OFFICIAL -> listOf(curseForgeSearcher, mirrorCurseForgeSearcher)
         MirrorPriority.MIRROR_FIRST ->
-            listOfNotNull(mirrorSource, curseForgeSearcher)
+            listOfNotNull(mirrorSource ?: mirrorCurseForgeSearcher, curseForgeSearcher)
     }
 }
 
 /**
- * 镜像源只能在中国地区使用
+ * Modrinth 搜索源链（境外优先官方 + MCIM 兜底；境内可优先镜像）
  */
 fun mirroredModrinthSource(
     enabledMirror: Boolean = isChinaMainland()
@@ -130,7 +137,7 @@ fun mirroredModrinthSource(
     val source = resolveMirrorPriority(LauncherSettings.addonPlatformSource.getValue(), mainland = enabledMirror)
     val mirrorSource = mirrorModrinthSearcher.takeIf { enabledMirror }
     return when (source) {
-        MirrorPriority.OFFICIAL -> listOf(modrinthSearcher)
+        MirrorPriority.OFFICIAL -> listOf(modrinthSearcher, mirrorModrinthSearcher)
         MirrorPriority.MIRROR_FIRST ->
             listOfNotNull(mirrorSource, modrinthSearcher)
     }

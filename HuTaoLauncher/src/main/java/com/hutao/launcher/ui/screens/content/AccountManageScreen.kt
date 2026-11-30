@@ -64,6 +64,7 @@ import com.hutao.launcher.game.account.auth_server.data.AuthServer
 import com.hutao.launcher.game.account.isAuthServerAccount
 import com.hutao.launcher.game.account.isMicrosoftAccount
 import com.hutao.launcher.game.account.isMicrosoftLogging
+import com.hutao.launcher.setting.effectiveOAuthClientId
 import com.hutao.launcher.game.account.wardrobe.toArmModel
 import com.hutao.launcher.game.account.yggdrasil.PlayerProfile
 import com.hutao.launcher.ui.AndroidStringText
@@ -178,7 +179,13 @@ fun AccountManageScreen(
         AccountActions(
             onIntent = viewModel::onIntent,
             openLink = openLink,
-            backToMainScreen = backToMainScreen,
+            backToMainScreen = {
+                if (backStackViewModel.mainScreen.currentKey is NormalNavKey.WebScreen) {
+                    backStackViewModel.mainScreen.backStack.removeLastOrNull()
+                } else {
+                    backToMainScreen()
+                }
+            },
             navigateToWeb = { url -> backStackViewModel.mainScreen.backStack.navigateToWeb(url) },
             checkIfInWebScreen = { backStackViewModel.mainScreen.currentKey is NormalNavKey.WebScreen },
             formatError = { th -> viewModel.formatAccountError(th) },
@@ -396,11 +403,23 @@ private fun MicrosoftLoginOperation(
                     )
                 },
                 onConfirm = {
-                    actions.onIntent(
-                        AccountManageIntent.UpdateMicrosoftLoginOp(
-                            MicrosoftLoginOperation.SelectBrowser
+                    if (effectiveOAuthClientId().isBlank()) {
+                        actions.onIntent(
+                            AccountManageIntent.PerformMicrosoftLogin(
+                                useSystemBrowser = false,
+                                toWeb = actions.navigateToWeb,
+                                toSystemBrowser = actions.openLink,
+                                backToMain = actions.backToMainScreen,
+                                checkIfInWebScreen = actions.checkIfInWebScreen
+                            )
                         )
-                    )
+                    } else {
+                        actions.onIntent(
+                            AccountManageIntent.UpdateMicrosoftLoginOp(
+                                MicrosoftLoginOperation.SelectBrowser
+                            )
+                        )
+                    }
                 },
                 openLink = actions.openLink
             )

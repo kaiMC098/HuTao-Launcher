@@ -71,7 +71,7 @@ class FirefliesSimulator(
         moonY = height * 0.16f
 
         if (flies.isEmpty()) {
-            repeat(22) {
+            repeat(14) {
                 val radiusX = dp(50f + random.nextFloat() * 120f)
                 val radiusY = dp(30f + random.nextFloat() * 90f)
                 flies.add(
