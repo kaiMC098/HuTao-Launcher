@@ -78,7 +78,6 @@ import com.hutao.launcher.game.renderer.Renderers
 import com.hutao.launcher.game.version.installed.Version
 import com.hutao.launcher.game.version.installed.utils.isBiggerVer
 import com.hutao.launcher.game.version.installed.utils.isLowerVer
-import com.hutao.launcher.setting.LauncherSettings
 import com.hutao.launcher.rust.HuTaoOptimizer
 import com.hutao.launcher.setting.LauncherSettings
 import com.hutao.launcher.setting.effectiveOAuthClientId
