@@ -471,12 +471,14 @@ private fun setRendererEnv(
     // SDL 环境变量
     envMap["SDL_OPENGL_LIBRARY"] = rendererId
 
+    if (rendererId.startsWith("opengles2") || rendererId == "opengles3") {
+        envMap.putIfAbsent("LIBGL_MIPMAP", "3")
+        envMap.putIfAbsent("LIBGL_NOERROR", "1")
+        envMap.putIfAbsent("LIBGL_NORMALIZE", "1")
+    }
     if (rendererId.startsWith("opengles2")) {
         envMap["LIBGL_ES"] = "2"
-        envMap["LIBGL_MIPMAP"] = "3"
-        envMap["LIBGL_NOERROR"] = "1"
         envMap["LIBGL_NOINTOVLHACK"] = "1"
-        envMap["LIBGL_NORMALIZE"] = "1"
     }
 
     if (renderer is ConfigurableRenderer) {

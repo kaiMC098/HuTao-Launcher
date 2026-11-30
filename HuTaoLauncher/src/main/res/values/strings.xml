@@ -2268,10 +2268,6 @@
     <string name="settings_launcher_background_video_volume_summary">When the background is a video, you can adjust the volume using this option.</string>
     <!-- Description of the background blur slider in Launcher settings -->
     <string name="settings_launcher_background_blur_summary">Adjust the background blur effect. This option consumes significant performance.</string>
-    <!-- Title of the festival easter eggs switch in Launcher settings -->
-    <string name="settings_launcher_festivals_effects_title">Festival Easter Eggs</string>
-    <!-- Description of the festival easter eggs setting -->
-    <string name="settings_launcher_festivals_effects_summary">Display persistent easter egg effects during specific time periods</string>
     <!-- Label shown in Control settings while waiting for a keyboard key to be pressed for binding -->
     <string name="control_keyboard_bind_title">Bind Key</string>
     <!-- Hint next to the bind key label, telling the user to press a key on the keyboard -->
@@ -2724,15 +2720,10 @@
     <!-- Option in the game version touch vibration setting for a tick effect -->
     <string name="vibrate_kind_tick">Tick</string>
     <!-- Greeting shown in place of the launcher title on New Year's Day -->
-    <string name="festivals_new_year">Happy New Year!</string>
     <!-- Greeting shown in place of the launcher title on April Fools' Day -->
-    <string name="festivals_april_fools">Happy April Fools\' Day!</string>
     <!-- Greeting shown in place of the launcher title on Halloween -->
-    <string name="festivals_halloween">Happy Halloween!</string>
     <!-- Greeting shown in place of the launcher title on Valentine's Day -->
-    <string name="festivals_valentines">Happy Valentine\'s Day!</string>
     <!-- Greeting shown in place of the launcher title on Christmas -->
-    <string name="festivals_christmas">Merry Christmas!</string>
 
     <!-- Name of the standalone file manager, shown as its title in the recent apps overview -->
     <string name="fm_activity_name">File Manager</string>
@@ -3210,6 +3201,15 @@
     <string name="upgrade_downloading_title">Downloading Update</string>
     <string name="upgrade_download_failed_title">Update Download Failed</string>
     <string name="upgrade_open_in_browser">Open in Browser</string>
+    <string name="upgrade_ready_install_title">Update Ready to Install</string>
+    <string name="upgrade_ready_install_action">Install APK</string>
+    <string name="upgrade_ready_install_permission">Please allow \"Install unknown apps\" permission for HuTao-launcher, then tap Install APK.</string>
+    <string name="error_doctor_title">HuTao Error Doctor · Auto Diagnosis</string>
+    <string name="error_doctor_cause_prefix">Detected Cause:</string>
+    <string name="error_doctor_steps_prefix">How to fix:</string>
+    <string name="error_doctor_copy">Copy Diagnosis</string>
+    <string name="error_doctor_copied">Diagnosis copied</string>
+    <string name="error_doctor_view_log">View Log</string>
     <string name="about_hutao_overview_title">HuTao-launcher Overview &amp; Diagnostics</string>
     <string name="about_hutao_overview_subtitle">Pyro Crimson Material 3 launcher powered by Rust (libhutao_engine.so) &amp; GitHub Releases</string>
     <string name="about_hutao_rust_engine">Rust Native SoC Telemetry</string>
@@ -3237,8 +3237,13 @@
     <string name="home_hutao_boost_ram_status">Free RAM: %1$d / %2$d MB</string>
     <string name="home_hutao_boost_jvm_rec">Optimal JVM: %1$d MB</string>
     <string name="home_hutao_boost_freed_result">Trimmed +%1$d MB · %2$d MB available now</string>
-    <string name="home_hutao_boost_applied">Applied %1$d MB JVM RAM, Auto Java &amp; Smooth Mode!</string>
+    <string name="home_hutao_boost_applied">Applied %1$d MB JVM, %2$s &amp; balanced HD options!</string>
     <string name="home_hutao_boost_action_ram">Boost RAM</string>
     <string name="home_hutao_boost_action_auto">Auto Optimize</string>
     <string name="home_hutao_boost_chip_smooth">Ultra Smooth</string>
+    <string name="home_hutao_boost_chip_hd">HD Graphics</string>
+    <string name="home_hutao_boost_chip_fps">Max FPS</string>
+    <string name="home_hutao_boost_graphics_applied">Applied %1$s preset (Smooth Lighting + Mipmap + Resolution)!</string>
+    <string name="settings_renderer_graphics_preset_title">Quick Graphics Preset (1-Tap)</string>
+    <string name="settings_renderer_graphics_preset_summary">Update Smooth Lighting, Fancy Leaves, Mipmap &amp; Render Distance across versions</string>
 </resources>

@@ -18,7 +18,6 @@
 
 package com.hutao.launcher.ui.screens.content.settings
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -67,7 +66,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -128,7 +126,7 @@ import com.hutao.launcher.ui.theme.cardColor
 import com.hutao.launcher.ui.theme.itemColor
 import com.hutao.launcher.ui.theme.onCardColor
 import com.hutao.launcher.ui.theme.onItemColor
-import com.hutao.launcher.utils.animation.getAnimateTween
+import com.hutao.launcher.utils.animation.listItemScale
 import com.hutao.launcher.utils.file.shareFile
 import com.hutao.launcher.utils.string.getMessageOrToString
 import com.hutao.launcher.utils.string.isEmptyOrBlank
@@ -484,7 +482,10 @@ private fun ControlLayoutList(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                     state = scrollState,
                 ) {
-                    items(dataList) { data ->
+                    items(
+                        items = dataList,
+                        key = { it.file.absolutePath }
+                    ) { data ->
                         ControlLayoutItem(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -575,12 +576,8 @@ private fun ControlLayoutItem(
     color: Color = itemColor(),
     contentColor: Color = onItemColor(),
 ) {
-    val scale = remember { Animatable(initialValue = 0.95f) }
-    LaunchedEffect(Unit) {
-        scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-    }
     Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+        modifier = modifier.listItemScale(),
         color = color,
         contentColor = contentColor,
         shape = MaterialTheme.shapes.large,

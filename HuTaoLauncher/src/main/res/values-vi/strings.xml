@@ -1057,7 +1057,6 @@
     <string name="error_too_many_requests">(%s) Vui lòng thử lại sau</string>
     <string name="error_internal_server_error">(%s) Máy chủ gặp tình trạng không mong muốn</string>
     <string name="error_bad_gateway">(%s) Máy chủ gốc đã trả về phản hồi không hợp lệ</string>
-    <string name="festivals_christmas">Chúc bạn một Giáng sinh an lành và hạnh phúc!</string>
     <string name="servers_list_add_server">Thêm máy chủ</string>
     <string name="servers_list_add_server_name">Tên máy chủ</string>
     <string name="servers_list_add_server_default_name">Máy chủ Minecraft</string>
@@ -1167,8 +1166,6 @@
     <string name="settings_launcher_color_theme_style">Phong cách bảng màu</string>
     <string name="settings_launcher_language">Ngôn ngữ</string>
     <string name="settings_launcher_background_blur_summary">Điều chỉnh hiệu ứng làm mờ nền. Tùy chọn này tốn nhiều hiệu năng.</string>
-    <string name="settings_launcher_festivals_effects_title">Tính năng ẩn lễ hội</string>
-    <string name="settings_launcher_festivals_effects_summary">Hiển thị hiệu ứng Easter Egg liên tục trong các khoảng thời gian cụ thể</string>
     <string name="control_manage_import">Nhập giao diện điều khiển</string>
     <string name="control_editor_layers_delete">Bạn có chắc muốn xoá giao diện điều khiển %s?</string>
     <string name="control_editor_layers_attribute_hide_when_mouse">Ẩn khi sử dụng chuột</string>
@@ -1182,8 +1179,6 @@
     <string name="vibrate_kind_double_click">Nhấp đúp</string>
     <string name="vibrate_kind_heavy_click">Nhấp giữ</string>
     <string name="vibrate_kind_tick">Chọn</string>
-    <string name="festivals_new_year">Chúc mừng năm mới!</string>
-    <string name="festivals_april_fools">Chúc mừng ngày Cá tháng Tư!</string>
     <string name="settings_renderer_config_title">Cấu hình trình kết xuất đồ hoạ</string>
     <string name="control_editor_menu_new_widget_joystick">Thêm cần</string>
     <string name="control_editor_edit_category_joystick_config">Cấu hình cần</string>
@@ -1402,8 +1397,6 @@
     <string name="sponsors_empty">Không có dữ liệu nào khả dụng</string>
     <string name="sponsors_last_month_title">Các nhà tài trợ tháng trước</string>
     <string name="sponsors_last_month_summary">Dưới đây là danh sách các nhà tài trợ đã hỗ trợ %s trong tháng trước. Cảm ơn sự hỗ trợ của tất cả mọi người!</string>
-    <string name="festivals_halloween">Chúc mừng Halloween!</string>
-    <string name="festivals_valentines">Chúc mừng ngày Valentine! Có người yêu hay chưa mà ở đây chơi Minecraft?</string>
     <string name="fm_activity_name">Trình quản lý tập tin</string>
     <string name="fm_initializing">Đang khởi tạo… Đợi tí…</string>
     <string name="fm_init_failed">Khởi tạo thất bại: %s :(</string>
@@ -1474,6 +1467,15 @@
     <string name="upgrade_downloading_title">Đang tải bản cập nhật</string>
     <string name="upgrade_download_failed_title">Tải bản cập nhật thất bại</string>
     <string name="upgrade_open_in_browser">Mở trình duyệt</string>
+    <string name="upgrade_ready_install_title">Đã tải xong bản cập nhật</string>
+    <string name="upgrade_ready_install_action">Cài đặt APK</string>
+    <string name="upgrade_ready_install_permission">Hãy cấp quyền \"Cài đặt ứng dụng không xác định\" cho HuTao-launcher rồi bấm Cài đặt APK.</string>
+    <string name="error_doctor_title">HuTao Doctor · Chẩn đoán lỗi tự động</string>
+    <string name="error_doctor_cause_prefix">Nguyên nhân phát hiện:</string>
+    <string name="error_doctor_steps_prefix">Cách khắc phục:</string>
+    <string name="error_doctor_copy">Chép chẩn đoán</string>
+    <string name="error_doctor_copied">Đã chép chẩn đoán</string>
+    <string name="error_doctor_view_log">Xem log</string>
     <string name="about_hutao_overview_title">Giới thiệu &amp; Chẩn đoán HuTao-launcher</string>
     <string name="about_hutao_overview_subtitle">Launcher Material 3 tông Pyro Crimson kết hợp Rust Engine (libhutao_engine.so) &amp; GitHub Releases</string>
     <string name="about_hutao_rust_engine">Thông số SoC từ Rust Engine</string>
@@ -1501,8 +1503,13 @@
     <string name="home_hutao_boost_ram_status">RAM trống: %1$d / %2$d MB</string>
     <string name="home_hutao_boost_jvm_rec">JVM tối ưu: %1$d MB</string>
     <string name="home_hutao_boost_freed_result">Đã giải phóng +%1$d MB · Hiện còn %2$d MB trống</string>
-    <string name="home_hutao_boost_applied">Đã áp dụng JVM %1$d MB, Auto Java &amp; Chế độ Siêu mượt!</string>
+    <string name="home_hutao_boost_applied">Đã tối ưu JVM %1$d MB, Renderer %2$s &amp; Đồ họa cân bằng!</string>
     <string name="home_hutao_boost_action_ram">Tăng tốc RAM</string>
     <string name="home_hutao_boost_action_auto">Tối ưu tự động</string>
     <string name="home_hutao_boost_chip_smooth">Siêu mượt</string>
+    <string name="home_hutao_boost_chip_hd">Đồ họa HD</string>
+    <string name="home_hutao_boost_chip_fps">Siêu FPS</string>
+    <string name="home_hutao_boost_graphics_applied">Đã áp dụng gói %1$s (Ánh sáng mịn + Mipmap + Độ phân giải)!</string>
+    <string name="settings_renderer_graphics_preset_title">Cấu hình Đồ họa Nhanh (1 chạm)</string>
+    <string name="settings_renderer_graphics_preset_summary">Tự chỉnh Smooth Lighting, Fancy Leaves, Mipmap &amp; Tầm nhìn cho các phiên bản</string>
 </resources>

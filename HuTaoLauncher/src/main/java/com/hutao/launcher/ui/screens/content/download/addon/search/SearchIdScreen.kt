@@ -18,7 +18,6 @@
 
 package com.hutao.launcher.ui.screens.content.download.addon.search
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,7 +47,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -86,7 +84,7 @@ import com.hutao.launcher.ui.screens.content.download.addon.elements.ProjectUrls
 import com.hutao.launcher.ui.screens.content.download.addon.elements.QuickDownloadOperation
 import com.hutao.launcher.ui.screens.content.download.addon.elements.ResultProjectLayout
 import com.hutao.launcher.ui.screens.content.download.addon.elements.ScreenshotItemLayout
-import com.hutao.launcher.utils.animation.getAnimateTween
+import com.hutao.launcher.utils.animation.listItemScale
 import com.hutao.launcher.utils.logging.Logger
 import com.hutao.launcher.utils.string.isEmptyOrBlank
 import io.ktor.client.plugins.*
@@ -428,15 +426,10 @@ private fun ResultLayout(
         //项目相关链接、截图
         if (!urls.isAllNull()) {
             item {
-                val scale = remember { Animatable(initialValue = 0.95f) }
-                LaunchedEffect(Unit) {
-                    scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-                }
-
                 BackgroundCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+                        .listItemScale(),
                     shape = MaterialTheme.shapes.large,
                 ) {
                     Column(
@@ -466,16 +459,15 @@ private fun ResultLayout(
             }
         }
 
-        items(screenshots) { screenshot ->
-            val scale = remember { Animatable(initialValue = 0.95f) }
-            LaunchedEffect(Unit) {
-                scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-            }
-
+        items(
+            count = screenshots.size,
+            key = { it }
+        ) { idx ->
+            val screenshot = screenshots[idx]
             ScreenshotItemLayout(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+                    .listItemScale(),
                 screenshot = screenshot,
                 shape = MaterialTheme.shapes.large,
             )

@@ -77,19 +77,16 @@ import com.hutao.launcher.ui.screens.main.crashlogs.LogShareMenu
 import com.hutao.launcher.ui.screens.main.crashlogs.LogShareMenuOperation
 import com.hutao.launcher.ui.screens.main.crashlogs.ShareLinkOperation
 import com.hutao.launcher.ui.theme.HuTaoLauncherTheme
-import com.hutao.launcher.ui.theme.festivals.FestivalEffects
-import com.hutao.launcher.ui.theme.festivals.FestivalTapObserver
 import com.hutao.launcher.ui.theme.showThemed
 import com.hutao.launcher.ui.toAndroidString
 import com.hutao.launcher.ui.vulkan_checker.VCOperation
 import com.hutao.launcher.ui.vulkan_checker.VulkanChecker
+import com.hutao.launcher.upgrade.HuTaoGitHubUpdater
 import com.hutao.launcher.upgrade.TooFrequentOperationException
 import com.hutao.launcher.upgrade.UpgradePrefs
 import com.hutao.launcher.utils.compareLangTag
 import com.hutao.launcher.utils.copyText
-import com.hutao.launcher.utils.festival.getTodayFestivals
 import com.hutao.launcher.utils.file.shareFile
-import com.hutao.launcher.utils.isChinese
 import com.hutao.launcher.utils.logging.Logger
 import com.hutao.launcher.utils.network.openLink
 import com.hutao.launcher.utils.network.openLinkInternal
@@ -128,7 +125,6 @@ class MainActivity : BaseAppCompatActivity() {
     override fun isIgnoreNotch(): Boolean = LauncherSettings.launcherFullScreen.getValue()
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        FestivalTapObserver.observe(event)
         PetGazeRouter.onTouchEvent(event)
         return super.dispatchTouchEvent(event)
     }
@@ -211,9 +207,11 @@ class MainActivity : BaseAppCompatActivity() {
 
         //加载渲染器
         Renderers.init()
-        //加载插件
-        PluginLoader.loadAllPlugins(this, false)
-        refreshData()
+        //加载插件及本地数据迁移至后台 IO 线程，避免冷启动卡顿
+        lifecycleScope.launch(Dispatchers.IO) {
+            PluginLoader.loadAllPlugins(this@MainActivity, false)
+            refreshData()
+        }
 
         //注册文件管理器事件监听
         fmEventRegistrar = FileManagerEventRegistrar(this, ::onFileManagerEvent).also { it.start() }
@@ -317,14 +315,9 @@ class MainActivity : BaseAppCompatActivity() {
             }
         }
 
-        val festivals = getTodayFestivals(
-            containsChinese = isChinese(this@MainActivity)
-        )
-
         setContent {
             HuTaoLauncherTheme(
-                backgroundViewModel = backgroundViewModel,
-                festivals = festivals
+                backgroundViewModel = backgroundViewModel
             ) {
                 ObserveFullScreenSetting(LauncherSettings.launcherFullScreen.state)
 
@@ -352,12 +345,6 @@ class MainActivity : BaseAppCompatActivity() {
                         submitError = {
                             errorViewModel.showError(it)
                         }
-                    )
-
-                    //节日彩蛋效果层
-                    FestivalEffects(
-                        modifier = Modifier.fillMaxSize(),
-                        festivals = festivals
                     )
 
                     //启动游戏操作流程
@@ -498,6 +485,11 @@ class MainActivity : BaseAppCompatActivity() {
                     onLinkClick = { eventViewModel.sendEvent(EventViewModel.Event.OpenLink(it)) },
                     onDownloadFile = { file ->
                         launcherUpgradeViewModel.startDownloadAndInstall(this@MainActivity, file)
+                    },
+                    onInstallApk = { apk ->
+                        if (HuTaoGitHubUpdater.installApk(this@MainActivity, apk)) {
+                            launcherUpgradeViewModel.operation = LauncherUpgradeOperation.None
+                        }
                     },
                     onCancelDownload = {
                         launcherUpgradeViewModel.cancelDownload()

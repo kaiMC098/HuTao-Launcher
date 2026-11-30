@@ -50,6 +50,9 @@ import com.hutao.launcher.utils.network.TLSSecurity
 import com.hutao.launcher.utils.writeCrashFile
 import com.tencent.mmkv.MMKV
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import okio.Path.Companion.toOkioPath
 import kotlin.properties.Delegates
 
@@ -89,7 +92,10 @@ class HuTaoApplication : Application(), SingletonImageLoader.Factory {
 
         super.onCreate()
         runCatching {
-            com.hutao.launcher.rust.HuTaoNativeBridge.init()
+            // Load Rust engine asynchronously so cold start UI thread is never stalled
+            CoroutineScope(Dispatchers.IO).launch {
+                com.hutao.launcher.rust.HuTaoNativeBridge.init()
+            }
             Fishnet.init(this, PathManager.DIR_NATIVE_LOGS.absolutePath)
 
             MMKV.initialize(this)

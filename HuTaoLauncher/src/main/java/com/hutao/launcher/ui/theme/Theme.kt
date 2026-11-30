@@ -41,8 +41,6 @@ import com.materialkolor.dynamicColorScheme
 import com.hutao.launcher.setting.LauncherSettings
 import com.hutao.launcher.setting.enums.isLauncherInDarkTheme
 import com.hutao.launcher.ui.theme.components.activeMaskView
-import com.hutao.launcher.utils.festival.Festival
-import com.hutao.launcher.utils.festival.LocalFestivals
 import com.hutao.launcher.viewmodel.BackgroundViewModel
 import com.hutao.launcher.viewmodel.LocalBackgroundViewModel
 import top.yukonga.miuix.kmp.utils.MiuixOverscrollFactory
@@ -607,7 +605,6 @@ fun HuTaoLauncherTheme(
     // Dynamic color is available on Android 12+
     dynamicColor: Boolean = true,
     backgroundViewModel: BackgroundViewModel? = null,
-    festivals: List<Festival> = emptyList(),
     content: @Composable () -> Unit
 ) {
     val colorTheme = LauncherSettings.launcherColorTheme.state
@@ -677,7 +674,6 @@ fun HuTaoLauncherTheme(
 
     CompositionLocalProvider(
         LocalBackgroundViewModel provides backgroundViewModel,
-        LocalFestivals provides festivals,
         LocalOverscrollFactory provides MiuixOverscrollFactory,
     ) {
         MaterialExpressiveTheme(

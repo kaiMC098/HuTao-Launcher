@@ -93,7 +93,11 @@ fun TaskLogCard(
             state = listState,
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
         ) {
-            items(lines) { line ->
+            items(
+                count = lines.size,
+                key = { it }
+            ) { idx ->
+                val line = lines[idx]
                 Text(
                     text = line,
                     style = MaterialTheme.typography.labelSmall,

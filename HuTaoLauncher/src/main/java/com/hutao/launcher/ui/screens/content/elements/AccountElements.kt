@@ -29,7 +29,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -88,7 +87,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Color.Companion.Transparent
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -159,7 +157,7 @@ import com.hutao.launcher.ui.theme.cardColor
 import com.hutao.launcher.ui.theme.itemColor
 import com.hutao.launcher.ui.theme.onCardColor
 import com.hutao.launcher.ui.theme.onItemColor
-import com.hutao.launcher.utils.animation.getAnimateTween
+import com.hutao.launcher.utils.animation.listItemScale
 import com.hutao.launcher.utils.logging.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -315,12 +313,8 @@ fun AccountItem(
     onDeleteClick: () -> Unit = {}
 ) {
     val selected = currentAccount?.uniqueUUID == account.uniqueUUID
-    val scale = remember { Animatable(initialValue = 0.95f) }
-    LaunchedEffect(Unit) {
-        scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-    }
     Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+        modifier = modifier.listItemScale(),
         color = color,
         contentColor = contentColor,
         shape = MaterialTheme.shapes.large,
@@ -528,7 +522,11 @@ fun LoginMenuDialog(
                                 )
                             }
 
-                            items(authServers) { server ->
+                            items(
+                                count = authServers.size,
+                                key = { idx -> "${authServers[idx].serverName}_$idx" }
+                            ) { idx ->
+                                val server = authServers[idx]
                                 LoginItem(
                                     title = server.serverName,
                                     icon = {

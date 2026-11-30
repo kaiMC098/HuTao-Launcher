@@ -507,6 +507,7 @@ private fun VersionsContent(
 
 @Composable
 private fun PetModelContent(
+    isVisible: Boolean,
     dockedSide: ActionMenuSide,
     modifier: Modifier = Modifier,
 ) {
@@ -546,15 +547,17 @@ private fun PetModelContent(
         arm = armModel,
         yaw = yaw,
         lightAzimuth = lightAzimuth,
-        animation = if (perfMode) null else PetAnimation.Idle,
+        animation = if (perfMode || !isVisible) null else PetAnimation.Idle,
         tapReaction = PetTapReaction.Interact,
-        dragYaw = false
+        dragYaw = false,
+        gazeEnabled = isVisible && !perfMode
     )
 }
 
 @Composable
 private fun ActionMenuContent(
     modifier: Modifier = Modifier,
+    isVisible: Boolean,
     dockedSide: ActionMenuSide,
     onLaunchGame: (Version?) -> Unit,
     toAccountManageScreen: () -> Unit,
@@ -582,6 +585,7 @@ private fun ActionMenuContent(
                     bottom.linkTo(anchor = versionLayout.top)
                     height = Dimension.fillToConstraints
                 },
+            isVisible = isVisible,
             dockedSide = dockedSide,
         )
 
@@ -724,6 +728,7 @@ private fun ActionMenu(
                 scaleY = scale
             }
             .animated(ctx, from = swapDirection),
+        isVisible = isVisible,
         dockedSide = dockedSide,
         onLaunchGame = onLaunchGame,
         toAccountManageScreen = toAccountManageScreen,

@@ -18,7 +18,6 @@
 
 package com.hutao.launcher.ui.screens.content.download.addon.favorites
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -42,7 +41,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -63,7 +61,7 @@ import com.hutao.launcher.ui.screens.content.download.addon.elements.ProjectTitl
 import com.hutao.launcher.ui.screens.content.elements.backgroundGlass
 import com.hutao.launcher.ui.theme.cardColor
 import com.hutao.launcher.ui.theme.onCardColor
-import com.hutao.launcher.utils.animation.getAnimateTween
+import com.hutao.launcher.utils.animation.listItemScale
 import com.hutao.launcher.utils.formatNumberByLocale
 
 /**
@@ -100,13 +98,8 @@ fun FavoriteProjectLayout(
     val categories: List<PlatformFilterCode>? = remote?.platformCategories(classes)
     val followsCount = remote?.platformFollows()
 
-    val scale = remember { Animatable(initialValue = 0.95f) }
-    LaunchedEffect(Unit) {
-        scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-    }
-
     Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+        modifier = modifier.listItemScale(),
         shape = shape,
         color = color,
         contentColor = contentColor,

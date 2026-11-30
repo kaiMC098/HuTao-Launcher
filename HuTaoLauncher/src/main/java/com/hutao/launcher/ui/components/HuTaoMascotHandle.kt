@@ -43,6 +43,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hutao.launcher.R
+import com.hutao.launcher.setting.LauncherSettings
 import kotlin.math.abs
 
 @Composable
@@ -101,34 +102,43 @@ fun HuTaoDraggableMascot(
 fun HuTaoMascotSprite(
     mascotSize: Dp = 32.dp,
     isDragging: Boolean = false,
-    dragVelocityX: Float = 0f,
+    dragVelocityX: () -> Float = { 0f },
     facingLeft: Boolean = false,
     opened: Boolean = false,
     tapCount: Int = 0
 ) {
-    val infinite = rememberInfiniteTransition(label = "hutao_mascot_idle")
-    val floatY by infinite.animateFloat(
-        initialValue = -1.6f,
-        targetValue = 1.6f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "floatY"
-    )
+    val perfMode = LauncherSettings.launcherPerformanceMode.state
+    val floatYState = if (perfMode) {
+        null
+    } else {
+        val infinite = rememberInfiniteTransition(label = "hutao_mascot_idle")
+        infinite.animateFloat(
+            initialValue = -1.6f,
+            targetValue = 1.6f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "floatY"
+        )
+    }
 
-    val facingScaleX by animateFloatAsState(
+    val glowBrush = remember(opened, isDragging) {
+        Brush.radialGradient(
+            colors = listOf(
+                Color(if (opened) 0xFFFF6E52 else 0xFFD94A38).copy(alpha = if (opened || isDragging) 0.34f else 0.16f),
+                Color.Transparent
+            )
+        )
+    }
+
+    val facingScaleXState = animateFloatAsState(
         targetValue = if (facingLeft) -1f else 1f,
         animationSpec = spring(stiffness = Spring.StiffnessMedium),
         label = "facingScaleX"
     )
-    val leanRotation by animateFloatAsState(
-        targetValue = if (isDragging) (dragVelocityX * 0.85f).coerceIn(-16f, 16f) else 0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
-        label = "leanRotation"
-    )
-    val dragLiftScale by animateFloatAsState(
-        targetValue = if (isDragging) 1.14f else 1f,
+    val dragLiftScaleState = animateFloatAsState(
+        targetValue = if (isDragging) 1.12f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
         label = "dragLiftScale"
     )
@@ -138,8 +148,8 @@ fun HuTaoMascotSprite(
     val tapRingAlpha = remember { Animatable(0f) }
 
     LaunchedEffect(tapCount) {
-        if (tapCount > 0) {
-            tapBounce.snapTo(0.84f)
+        if (tapCount > 0 && !perfMode) {
+            tapBounce.snapTo(0.86f)
             tapBounce.animateTo(
                 1.0f,
                 animationSpec = spring(
@@ -150,10 +160,10 @@ fun HuTaoMascotSprite(
         }
     }
     LaunchedEffect(tapCount) {
-        if (tapCount > 0) {
+        if (tapCount > 0 && !perfMode) {
             tapRingScale.snapTo(0.65f)
             tapRingAlpha.snapTo(0.85f)
-            tapRingScale.animateTo(1.45f, animationSpec = tween(340, easing = FastOutSlowInEasing))
+            tapRingScale.animateTo(1.45f, animationSpec = tween(260, easing = FastOutSlowInEasing))
             tapRingAlpha.snapTo(0f)
         }
     }
@@ -164,48 +174,46 @@ fun HuTaoMascotSprite(
             .size(mascotSize + 4.dp),
         contentAlignment = Alignment.Center
     ) {
-        // Subtle soft Pyro glow only (no heavy circle border)
+        // Subtle soft Pyro glow only (read scale inside draw/layer phase -> zero recomposition)
         Box(
             modifier = Modifier
                 .size(mascotSize + 2.dp)
                 .graphicsLayer {
-                    scaleX = dragLiftScale
-                    scaleY = dragLiftScale
+                    val lift = dragLiftScaleState.value
+                    scaleX = lift
+                    scaleY = lift
                 }
                 .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            Color(if (opened) 0xFFFF6E52 else 0xFFD94A38).copy(alpha = if (opened || isDragging) 0.34f else 0.16f),
-                            Color.Transparent
-                        )
-                    ),
+                    brush = glowBrush,
                     shape = CircleShape
                 )
         )
 
-        // Tap Pyro sparkle ring
-        if (tapRingAlpha.value > 0.01f) {
-            Box(
-                modifier = Modifier
-                    .size(mascotSize)
-                    .graphicsLayer {
-                        scaleX = tapRingScale.value
-                        scaleY = tapRingScale.value
-                        alpha = tapRingAlpha.value * (1f - (tapRingScale.value - 0.65f) / 0.80f).coerceIn(0f, 1f)
-                    }
-                    .border(2.dp, Color(0xFFFFD54F), CircleShape)
-            )
-        }
+        // Tap Pyro sparkle ring (always in tree; zero node attach/detach recompose)
+        Box(
+            modifier = Modifier
+                .size(mascotSize)
+                .graphicsLayer {
+                    val alphaVal = tapRingAlpha.value
+                    val ringScale = tapRingScale.value
+                    scaleX = ringScale
+                    scaleY = ringScale
+                    alpha = alphaVal * (1f - (ringScale - 0.65f) / 0.80f).coerceIn(0f, 1f)
+                }
+                .border(2.dp, Color(0xFFFFD54F), CircleShape)
+        )
 
-        // Crisp close-up chibi Hu Tao sticker with float, direction flip, drag lean & tap bounce
+        // Crisp close-up chibi Hu Tao sticker (all transforms resolved in graphicsLayer render phase)
         Image(
             modifier = Modifier
                 .size(mascotSize)
                 .graphicsLayer {
-                    translationY = floatY.dp.toPx()
-                    rotationZ = leanRotation
-                    scaleX = facingScaleX * dragLiftScale * tapBounce.value
-                    scaleY = dragLiftScale * tapBounce.value
+                    val lift = dragLiftScaleState.value
+                    val bounce = tapBounce.value
+                    translationY = (floatYState?.value ?: 0f).dp.toPx()
+                    rotationZ = if (isDragging) (dragVelocityX() * 0.7f).coerceIn(-14f, 14f) else 0f
+                    scaleX = facingScaleXState.value * lift * bounce
+                    scaleY = lift * bounce
                 },
             painter = painterResource(R.drawable.hutao_mascot),
             contentDescription = "HuTao Mascot",

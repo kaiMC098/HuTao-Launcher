@@ -1103,11 +1103,6 @@
     <string name="settings_game_native_lib_plugin_title">Plugin Native Library</string>
     <string name="settings_game_native_lib_plugin_summary">Menampilkan semua plugin native library yang dimuat. Anda dapat mengaktifkan atau menonaktifkannya di daftar.</string>
     <string name="version_summary_fools_herd_craft">Berhentilah mengatur inventaris mu—barang dan blok milikmu ingin ikut bepergian bersamamu!</string>
-    <string name="festivals_new_year">Selamat Tahun Baru!</string>
-    <string name="festivals_april_fools">Selamat Hari April Mop!</string>
-    <string name="festivals_christmas">Selamat Natal!</string>
-    <string name="settings_launcher_festivals_effects_title">Festival Easter Egg</string>
-    <string name="settings_launcher_festivals_effects_summary">Tampilkan efek Easter Egg yang tetap aktif pada periode waktu tertentu</string>
     <string name="control_manage_import">Impor Layout Kontrol</string>
     <string name="control_editor_layers_delete">Apakah Anda yakin ingin menghapus layer kontrol %s?</string>
     <string name="control_editor_layers_attribute_hide_when_mouse">Sembunyikan saat menggunakan mouse</string>
@@ -1444,8 +1439,6 @@
     <string name="guide_joystick_events_lock_text4">Ketuk tombol untuk mengedit event pemicunya</string>
     <string name="guide_joystick_events_events_text1">Event yang dapat dipicu sama dengan tombol biasa, kebebasannya sangat tinggi</string>
     <string name="guide_joystick_events_events_text2">Jika hanya ingin mengontrol game, cukup edit pengikatan tombol sebenarnya di bagian “Input”</string>
-    <string name="festivals_halloween">Selamat Halloween!</string>
-    <string name="festivals_valentines">Selamat Hari Valentine!</string>
     <string name="launch_check_environment">Mengecek lingkungan game</string>
     <string name="cape_name_twisted">Twisted</string>
     <string name="cape_name_hero">Hero</string>

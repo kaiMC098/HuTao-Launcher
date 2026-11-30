@@ -19,7 +19,6 @@
 package com.hutao.launcher.ui.screens.content.download.addon.elements
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -41,7 +40,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -53,7 +52,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -96,7 +94,7 @@ import com.hutao.launcher.ui.components.marquee
 import com.hutao.launcher.ui.screens.content.elements.backgroundGlass
 import com.hutao.launcher.ui.theme.cardColor
 import com.hutao.launcher.ui.theme.onCardColor
-import com.hutao.launcher.utils.animation.getAnimateTween
+import com.hutao.launcher.utils.animation.listItemScale
 import com.hutao.launcher.utils.formatNumberByLocale
 import com.hutao.launcher.utils.string.isEmptyOrBlank
 import org.jackhuang.hmcl.addon.AddonProjectInfo
@@ -391,7 +389,10 @@ private fun ResultList(
         state = state,
         contentPadding = contentPadding
     ) {
-        items(data) { (item, mcmod) ->
+        itemsIndexed(
+            items = data,
+            key = { index, (item, _) -> "${item.platform().name}_${item.platformId()}_$index" }
+        ) { _, (item, mcmod) ->
             val platform = remember(item) { item.platform() }
             val title = remember(item) { item.platformTitle() }
             val description = remember(item) { item.platformDescription() }
@@ -399,7 +400,9 @@ private fun ResultList(
             val authors = remember(item) { item.platformAuthors() }
             val downloads = remember(item) { item.platformDownloadCount() }
             val modloaders = remember(item) { item.platformModLoaders() }
-            val categories = remember(item, classes) { item.platformCategories(classes) }
+            val categories = remember(item, classes) {
+                item.platformCategories(classes)?.sortedWith { o1, o2 -> o1.index() - o2.index() }
+            }
             val followsCount = remember(item) { item.platformFollows() }
 
             val isInstalled = installedInfo?.invoke(platform, item.platformId()) != null
@@ -416,7 +419,7 @@ private fun ResultList(
                 authors = authors,
                 downloads = downloads,
                 modloaders = modloaders,
-                categories = categories?.sortedWith { o1, o2 -> o1.index() - o2.index() },
+                categories = categories,
                 followsCount = followsCount,
                 isInstalled = isInstalled,
 //                isFavorite = isFavorite,
@@ -460,13 +463,8 @@ fun ResultProjectLayout(
 ) {
     val context = LocalContext.current
 
-    val scale = remember { Animatable(initialValue = 0.95f) }
-    LaunchedEffect(Unit) {
-        scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-    }
-
     Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+        modifier = modifier.listItemScale(),
         shape = shape,
         color = color,
         contentColor = contentColor,

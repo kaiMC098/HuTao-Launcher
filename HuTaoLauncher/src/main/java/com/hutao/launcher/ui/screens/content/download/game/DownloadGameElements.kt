@@ -265,7 +265,11 @@ fun <E> AddonListLayout(
                                 .padding(vertical = 4.dp),
                             contentPadding = PaddingValues(horizontal = 4.dp)
                         ) {
-                            items(items) { item ->
+                            items(
+                                count = items.size,
+                                key = { idx -> "${getItemText(items[idx])}_$idx" }
+                            ) { idx ->
+                                val item = items[idx]
                                 AddonListItem(
                                     modifier = Modifier
                                         .fillMaxWidth()

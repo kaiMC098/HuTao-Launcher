@@ -27,6 +27,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,10 +62,14 @@ fun PetPreview(
     tapReaction: PetTapReaction = PetTapReaction.Squash,
     dragYaw: Boolean = true,
 ) {
+    var lastTapMs by remember { mutableLongStateOf(0L) }
     val gestureModifier = Modifier.let {
         if (tapReaction != PetTapReaction.None) it.then(Modifier.pointerInput(controller, tapReaction) {
             detectTapGestures(
                 onPress = { offset ->
+                    val nowMs = System.currentTimeMillis()
+                    if (nowMs - lastTapMs < 150L) return@detectTapGestures
+                    lastTapMs = nowMs
                     if (size.width > 0 && size.height > 0) {
                         controller.hitTest(
                             offset.x / size.width,

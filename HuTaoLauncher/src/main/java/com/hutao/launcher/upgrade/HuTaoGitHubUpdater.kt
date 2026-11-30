@@ -172,55 +172,70 @@ object HuTaoGitHubUpdater {
     suspend fun downloadApkToCache(
         context: Context,
         file: RemoteData.RemoteFile,
-        onProgress: (Float) -> Unit
+        onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit
     ): File = withContext(Dispatchers.IO) {
         val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
         val targetFile = File(updatesDir, file.fileName)
         val partFile = File(updatesDir, "${file.fileName}.part")
+        if (partFile.exists()) partFile.delete()
 
         val client = createOkHttpClientBuilder { builder ->
-            builder.callTimeout(5L, TimeUnit.MINUTES)
-            builder.readTimeout(60L, TimeUnit.SECONDS)
+            builder.callTimeout(0L, TimeUnit.MILLISECONDS)
+            builder.connectTimeout(20L, TimeUnit.SECONDS)
+            builder.readTimeout(45L, TimeUnit.SECONDS)
+            builder.followRedirects(true)
+            builder.followSslRedirects(true)
+            builder.retryOnConnectionFailure(true)
         }.build()
 
-        val request = createRequestBuilder(file.uri).build()
+        val request = createRequestBuilder(file.uri)
+            .header("Accept", "application/octet-stream, application/vnd.android.package-archive, */*")
+            .build()
+
+        var downloaded = 0L
+        var totalBytes = file.size.coerceAtLeast(0L)
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
                 throw IllegalStateException("HTTP ${response.code} ${response.message}")
             }
             val body = response.body ?: throw IllegalStateException("Empty download body")
-            val totalBytes = body.contentLength().takeIf { it > 0L } ?: file.size
+            val contentLen = body.contentLength()
+            if (contentLen > 0L) {
+                totalBytes = contentLen
+            }
+            onProgress(0L, totalBytes)
             body.byteStream().use { input ->
                 partFile.outputStream().use { output ->
-                    val buffer = ByteArray(16 * 1024)
-                    var downloaded = 0L
+                    val buffer = ByteArray(32 * 1024)
                     while (true) {
                         val read = input.read(buffer)
                         if (read == -1) break
                         output.write(buffer, 0, read)
                         downloaded += read
-                        if (totalBytes > 0L) {
-                            onProgress((downloaded.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f))
-                        }
+                        onProgress(downloaded, totalBytes)
                     }
                     output.flush()
                 }
             }
         }
+        check(partFile.exists() && partFile.length() > 0L) { "Downloaded APK file is empty" }
         if (targetFile.exists()) targetFile.delete()
         check(partFile.renameTo(targetFile)) { "Failed to finalize APK file" }
-        onProgress(1f)
+        onProgress(targetFile.length(), targetFile.length())
         targetFile
     }
 
-    fun installApk(context: Context, apkFile: File) {
+    /**
+     * @return true if the package installer activity was launched, false if redirected to unknown-sources permission settings.
+     */
+    fun installApk(context: Context, apkFile: File): Boolean {
         if (!context.packageManager.canRequestPackageInstalls()) {
             val permissionIntent = Intent(
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                 "package:${context.packageName}".toUri()
             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(permissionIntent)
-            return
+            return false
         }
 
         val contentUri = FileProvider.getUriForFile(
@@ -234,5 +249,6 @@ object HuTaoGitHubUpdater {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(installIntent)
+        return true
     }
 }

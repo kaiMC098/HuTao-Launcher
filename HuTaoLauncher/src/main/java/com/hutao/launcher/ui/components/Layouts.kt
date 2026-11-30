@@ -18,7 +18,6 @@
 
 package com.hutao.launcher.ui.components
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,7 +47,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
@@ -58,7 +56,7 @@ import com.hutao.launcher.setting.LauncherSettings
 import com.hutao.launcher.ui.screens.content.elements.backgroundGlass
 import com.hutao.launcher.ui.theme.itemColor
 import com.hutao.launcher.ui.theme.onItemColor
-import com.hutao.launcher.utils.animation.getAnimateTween
+import com.hutao.launcher.utils.animation.listItemScale
 
 @Composable
 fun ScalingLabel(
@@ -70,12 +68,8 @@ fun ScalingLabel(
     contentColor: Color = onItemColor(),
     blur: Int = LauncherSettings.backgroundBlur.state,
 ) {
-    val scale = remember { Animatable(initialValue = 0.95f) }
-    LaunchedEffect(Unit) {
-        scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-    }
     Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+        modifier = modifier.listItemScale(),
         shape = shape,
         color = color,
         contentColor = contentColor
@@ -123,12 +117,8 @@ fun ScalingLabel(
     color: Color = itemColor(influencedByBackground = influencedByBackground),
     contentColor: Color = onItemColor(),
 ) {
-    val scale = remember { Animatable(initialValue = 0.95f) }
-    LaunchedEffect(Unit) {
-        scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-    }
     Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+        modifier = modifier.listItemScale(),
         shape = shape,
         color = color,
         contentColor = contentColor,

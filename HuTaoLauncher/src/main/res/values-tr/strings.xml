@@ -1104,9 +1104,6 @@
     <string name="settings_game_native_lib_plugin_title">Yerel Kütüphane Eklentileri</string>
     <string name="settings_game_native_lib_plugin_summary">Yüklenmiş tüm yerel kütüphane eklentilerini listeler. Listede bunları etkinleştirebilir veya devre dışı bırakabilirsiniz.</string>
     <string name="version_summary_fools_herd_craft">Envanterinizi düzenlemeyi bırakın; eşyalarınız ve bloklarınız sizinle birlikte kontrolden çıkmak istiyor!</string>
-    <string name="festivals_new_year">Mutlu yıllar!</string>
-    <string name="festivals_april_fools">1 Nisan Şaka Günü kutlu olsun!</string>
-    <string name="festivals_christmas">Mutlu Noeller!</string>
     <string name="account_change_skin_arm_style">Kol Stili</string>
     <string name="account_change_skin_arm_wide">Kalın Kollar</string>
     <string name="account_change_skin_arm_slim">İnce Kollar</string>
@@ -1115,8 +1112,6 @@
     <string name="settings_game_graphics_api_title">Grafikler API</string>
     <string name="settings_game_graphics_api_summary">Minecraft 26.2 ve üzeri sürümlerde kullanılan grafik API\'sini ayarlayın.</string>
     <string name="settings_game_graphics_api_default">Oyun ayarlarını takip et</string>
-    <string name="settings_launcher_festivals_effects_title">Paskalya Festivali Yumurtaları</string>
-    <string name="settings_launcher_festivals_effects_summary">Belirli zaman dilimlerinde kalıcı paskalya yumurtası efektlerini göster.</string>
     <string name="control_manage_import">İçe aktarma kontrol düzeni</string>
     <string name="control_editor_layers_delete">%s kontrol katmanını silmek istediğinizden emin misiniz?</string>
     <string name="control_editor_layers_attribute_hide_when_mouse">Fareyi Kullanırken Gizle</string>

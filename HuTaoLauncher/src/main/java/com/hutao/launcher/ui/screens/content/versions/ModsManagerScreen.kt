@@ -23,7 +23,6 @@ import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
@@ -83,7 +82,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -149,7 +147,7 @@ import com.hutao.launcher.ui.screens.content.versions.elements.filterMods
 import com.hutao.launcher.ui.screens.content.versions.layouts.VersionChunkBackground
 import com.hutao.launcher.ui.theme.itemColor
 import com.hutao.launcher.ui.theme.onItemColor
-import com.hutao.launcher.utils.animation.getAnimateTween
+import com.hutao.launcher.utils.animation.listItemScale
 import com.hutao.launcher.utils.file.FolderFileCounter
 import com.hutao.launcher.utils.file.formatFileSize
 import com.hutao.launcher.utils.string.isNotEmptyOrBlank
@@ -1119,7 +1117,10 @@ private fun ModsList(
             }
 
             val list = modsList ?: emptyList()
-            items(list) { mod ->
+            items(
+                items = list,
+                key = { mod -> mod.localMod.file.absolutePath.removeSuffix(".disabled") }
+            ) { mod ->
                 ModItemLayout(
                     modifier = Modifier.fillMaxWidth(),
                     mod = mod,
@@ -1190,10 +1191,6 @@ private fun ModItemLayout(
         else (-1).dp
     )
 
-    val scale = remember { Animatable(initialValue = 0.95f) }
-    LaunchedEffect(Unit) {
-        scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-    }
     val context = LocalContext.current
 
     val projectInfo = mod.projectInfo
@@ -1205,7 +1202,7 @@ private fun ModItemLayout(
 
     Surface(
         modifier = modifier
-            .graphicsLayer(scaleY = scale.value, scaleX = scale.value)
+            .listItemScale()
             .border(
                 width = borderWidth,
                 color = borderColor,
@@ -1448,13 +1445,8 @@ private fun WarningItem(
     onClick: () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val scale = remember { Animatable(initialValue = 0.95f) }
-    LaunchedEffect(Unit) {
-        scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-    }
-
     Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+        modifier = modifier.listItemScale(),
         onClick = onClick,
         shape = shape,
         color = itemColor,

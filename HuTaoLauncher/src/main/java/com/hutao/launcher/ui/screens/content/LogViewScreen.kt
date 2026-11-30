@@ -21,14 +21,31 @@ package com.hutao.launcher.ui.screens.content
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavBackStack
+import com.hutao.launcher.R
 import com.hutao.launcher.setting.enums.isLauncherInDarkTheme
 import com.hutao.launcher.ui.base.BaseScreen
 import com.hutao.launcher.ui.code_editor.EditorState
@@ -39,6 +56,8 @@ import com.hutao.launcher.ui.code_editor.scheme.SchemeIDEALight
 import com.hutao.launcher.ui.screens.NormalNavKey
 import com.hutao.launcher.ui.screens.TitledNavKey
 import com.hutao.launcher.ui.screens.navigateTo
+import com.hutao.launcher.utils.logging.ErrorDiagnosis
+import com.hutao.launcher.utils.logging.HuTaoErrorAnalyzer
 import com.hutao.launcher.utils.logging.Logger
 import com.hutao.launcher.viewmodel.ScreenBackStackViewModel
 import io.github.rosemoe.sora.lang.Language
@@ -93,17 +112,25 @@ fun LogViewScreen(
     val context = LocalContext.current
 
     var editorState by remember { mutableStateOf<EditorState>(EditorState.Loading) }
+    var diagnosis by remember { mutableStateOf<ErrorDiagnosis?>(null) }
+    var showDiagnosis by remember { mutableStateOf(true) }
 
     LaunchedEffect(key) {
         editorState = EditorState.Loading
-        val content = withContext(Dispatchers.IO) {
-            runCatching {
-                readLog(File(key.logPath))
+        val file = File(key.logPath)
+        val (content, diag) = withContext(Dispatchers.IO) {
+            val txt = runCatching {
+                readLog(file)
             }.getOrElse { e ->
                 Logger.warning("ViewLog", "Unable to read log file!", e)
-                e.message
+                e.message ?: e.javaClass.simpleName
             }
+            val parsed = runCatching {
+                HuTaoErrorAnalyzer.analyzeFileAndMessage(file, txt)
+            }.getOrNull()
+            txt to parsed
         }
+        diagnosis = diag
         editorState = EditorState.Success(Content(content))
     }
 
@@ -126,13 +153,59 @@ fun LogViewScreen(
                 scheme = TextMateRegistry.colorScheme(isDark, context)
             }
 
-            SoraEditor(
-                state = editorState,
-                scheme = scheme ?: fallbackScheme,
-                language = language,
-                isReadOnly = true,
-                onSaveClick = {}
-            )
+            Column(modifier = Modifier.fillMaxSize()) {
+                val diag = diagnosis
+                if (diag != null && showDiagnosis) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "${stringResource(R.string.error_doctor_title)} · ${diag.title}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = { showDiagnosis = false }) {
+                                    Text(text = stringResource(R.string.generic_close))
+                                }
+                            }
+                            Text(
+                                text = diag.causeSummary,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            diag.fixSteps.firstOrNull()?.let { firstFix ->
+                                Text(
+                                    text = "• $firstFix",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
+                SoraEditor(
+                    modifier = Modifier.weight(1f),
+                    state = editorState,
+                    scheme = scheme ?: fallbackScheme,
+                    language = language,
+                    isReadOnly = true,
+                    onSaveClick = {}
+                )
+            }
         }
     }
 }

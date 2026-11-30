@@ -25,11 +25,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +51,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.hutao.launcher.R
+import com.hutao.launcher.rust.GraphicsPreset
+import com.hutao.launcher.rust.HuTaoOptimizer
+import kotlinx.coroutines.launch
 import com.hutao.launcher.game.plugin.Plugin
 import com.hutao.launcher.game.plugin.driver.Driver
 import com.hutao.launcher.game.plugin.driver.DriverPluginManager
@@ -303,6 +309,51 @@ fun RendererSettingsScreen(
                         .animated(ctx)
                 ) {
                     val context = LocalContext.current
+                    val scope = rememberCoroutineScope()
+                    var activePreset by remember { mutableStateOf<GraphicsPreset?>(null) }
+                    var applyingPreset by remember { mutableStateOf(false) }
+
+                    SettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Top
+                    ) {
+                        @OptIn(ExperimentalLayoutApi::class)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(all = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TitleAndSummary(
+                                title = stringResource(R.string.settings_renderer_graphics_preset_title),
+                                summary = stringResource(R.string.settings_renderer_graphics_preset_summary)
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                listOf(
+                                    GraphicsPreset.FPS_BOOST to R.string.home_hutao_boost_chip_fps,
+                                    GraphicsPreset.BALANCED to R.string.home_hutao_boost_action_auto,
+                                    GraphicsPreset.HD_QUALITY to R.string.home_hutao_boost_chip_hd
+                                ).forEach { (preset, labelRes) ->
+                                    FilterChip(
+                                        selected = activePreset == preset,
+                                        enabled = !applyingPreset,
+                                        onClick = {
+                                            scope.launch {
+                                                applyingPreset = true
+                                                HuTaoOptimizer.applyGraphicsPreset(context, preset)
+                                                activePreset = preset
+                                                applyingPreset = false
+                                            }
+                                        },
+                                        label = { Text(text = stringResource(labelRes)) }
+                                    )
+                                }
+                            }
+                        }
+                    }
 
                     Column(
                         modifier = Modifier.fillMaxWidth()
@@ -311,7 +362,7 @@ fun RendererSettingsScreen(
                         val resolutionRule = RendererSettings.resolutionRule.state
                         ListSettingsCard(
                             modifier = Modifier.fillMaxWidth(),
-                            position = CardPosition.Top,
+                            position = CardPosition.Middle,
                             unit = RendererSettings.resolutionRule,
                             items = ResolutionRule.entries,
                             title = stringResource(R.string.settings_renderer_resolution_rule_title),

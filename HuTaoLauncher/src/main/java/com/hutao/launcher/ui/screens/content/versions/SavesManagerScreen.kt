@@ -19,7 +19,6 @@
 package com.hutao.launcher.ui.screens.content.versions
 
 import android.content.Context
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -66,7 +65,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -125,7 +123,7 @@ import com.hutao.launcher.ui.screens.content.versions.elements.filterSaves
 import com.hutao.launcher.ui.screens.content.versions.layouts.VersionChunkBackground
 import com.hutao.launcher.ui.theme.itemColor
 import com.hutao.launcher.ui.theme.onItemColor
-import com.hutao.launcher.utils.animation.getAnimateTween
+import com.hutao.launcher.utils.animation.listItemScale
 import com.hutao.launcher.utils.copyText
 import com.hutao.launcher.utils.file.shareFile
 import com.hutao.launcher.utils.file.zipDirectory
@@ -604,7 +602,10 @@ private fun SavesList(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 state = scrollState,
             ) {
-                items(list) { saveData ->
+                items(
+                    items = list,
+                    key = { it.saveFile.absolutePath }
+                ) { saveData ->
                     SaveItemLayout(
                         modifier = Modifier.fillMaxWidth(),
                         saveData = saveData,
@@ -658,13 +659,8 @@ private fun SaveItemLayout(
 
     val context = LocalContext.current
 
-    val scale = remember { Animatable(initialValue = 0.95f) }
-    LaunchedEffect(Unit) {
-        scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-    }
-
     Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+        modifier = modifier.listItemScale(),
         onClick = onClick,
         shape = shape,
         color = itemColor,

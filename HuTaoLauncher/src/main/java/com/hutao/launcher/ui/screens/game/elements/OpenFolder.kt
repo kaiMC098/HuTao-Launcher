@@ -23,7 +23,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -62,7 +61,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -84,7 +82,7 @@ import com.hutao.launcher.ui.theme.HuTaoLauncherTheme
 import com.hutao.launcher.ui.theme.itemColor
 import com.hutao.launcher.ui.theme.onItemColor
 import com.hutao.launcher.ui.theme.showThemed
-import com.hutao.launcher.utils.animation.getAnimateTween
+import com.hutao.launcher.utils.animation.listItemScale
 import com.hutao.launcher.utils.animation.getEnterTween
 import com.hutao.launcher.utils.string.getMessageOrToString
 import kotlinx.coroutines.CoroutineScope
@@ -244,7 +242,10 @@ fun OpenFolderLayer(
                                 contentPadding = PaddingValues(all = 12.dp),
                                 state = scrollState,
                             ) {
-                                items(files) { file ->
+                                items(
+                                    items = files,
+                                    key = { it.absolutePath }
+                                ) { file ->
                                     FileItem(
                                         modifier = Modifier.fillMaxWidth(),
                                         file = file,
@@ -342,12 +343,8 @@ private fun FileItem(
     color: Color = itemColor(),
     contentColor: Color = onItemColor(),
 ) {
-    val scale = remember { Animatable(initialValue = 0.95f) }
-    LaunchedEffect(Unit) {
-        scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-    }
     Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+        modifier = modifier.listItemScale(),
         color = color,
         contentColor = contentColor,
         shape = MaterialTheme.shapes.large,

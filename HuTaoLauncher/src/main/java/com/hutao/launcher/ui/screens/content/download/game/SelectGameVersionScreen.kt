@@ -18,7 +18,6 @@
 
 package com.hutao.launcher.ui.screens.content.download.game
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.horizontalScroll
@@ -59,7 +58,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -92,7 +90,7 @@ import com.hutao.launcher.ui.screens.TitledNavKey
 import com.hutao.launcher.ui.screens.content.elements.backgroundGlass
 import com.hutao.launcher.ui.theme.cardColor
 import com.hutao.launcher.ui.theme.onCardColor
-import com.hutao.launcher.utils.animation.getAnimateTween
+import com.hutao.launcher.utils.animation.listItemScale
 import com.hutao.launcher.utils.classes.Quadruple
 import com.hutao.launcher.utils.formatDate
 import com.hutao.launcher.utils.logging.Logger
@@ -479,7 +477,11 @@ private fun VersionList(
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
         state = scrollState,
     ) {
-        items(versions) { version ->
+        items(
+            count = versions.size,
+            key = { idx -> "${versions[idx].version.id}_$idx" }
+        ) { idx ->
+            val version = versions[idx]
             VersionItemLayout(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -508,15 +510,10 @@ private fun VersionItemLayout(
     contentColor: Color = onCardColor(),
     blur: Int = LauncherSettings.backgroundBlur.state,
 ) {
-    val scale = remember { Animatable(initialValue = 0.95f) }
-    LaunchedEffect(Unit) {
-        scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-    }
-
     val (icon, versionType, wikiUrl, summary) = getVersionComponents(version)
 
     Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+        modifier = modifier.listItemScale(),
         onClick = onClick,
         shape = shape,
         color = color,

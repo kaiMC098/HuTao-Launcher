@@ -211,10 +211,12 @@ fun HomeGrid(
         ) {
             val showNoticeCard = LauncherSettings.launcherShowNoticeCard.state
             val showBoostCard = LauncherSettings.launcherShowBoostCard.state
-            val systemCards = HomeCards.systemCards(
-                showNoticeCard = showNoticeCard,
-                showBoostCard = showBoostCard
-            )
+            val systemCards = remember(showNoticeCard, showBoostCard) {
+                HomeCards.systemCards(
+                    showNoticeCard = showNoticeCard,
+                    showBoostCard = showBoostCard
+                )
+            }
             if (!systemCards.isEmpty()) {
                 Column(
                     modifier = Modifier

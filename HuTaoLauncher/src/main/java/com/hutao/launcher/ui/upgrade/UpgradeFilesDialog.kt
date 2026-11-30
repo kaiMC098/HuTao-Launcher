@@ -49,7 +49,7 @@ import com.hutao.launcher.utils.file.formatFileSize
 @Composable
 fun UpgradeFilesDialog(
     data: RemoteData,
-    onDismissRequest: () -> Unit,
+    onDismissRequest: (selected: Boolean) -> Unit,
     onFileSelected: (RemoteData.RemoteFile) -> Unit
 ) {
     //当前设备的架构信息
@@ -64,8 +64,10 @@ fun UpgradeFilesDialog(
         }
     }
 
-    val current = remember(data) {
+    val current = remember(data, currentArch) {
         data.files.find { it.arch == currentArch }
+            ?: data.files.find { it.arch == RemoteData.RemoteFile.Arch.ALL }
+            ?: data.files.firstOrNull()
     }
 
     SimpleListDialog(
@@ -74,9 +76,7 @@ fun UpgradeFilesDialog(
         onItemSelected = { file ->
             onFileSelected(file)
         },
-        onDismissRequest = {
-            onDismissRequest()
-        },
+        onDismissRequest = onDismissRequest,
         current = current,
         itemLayout = { item, isCurrent, onClick ->
             UpgradeFileLayout(

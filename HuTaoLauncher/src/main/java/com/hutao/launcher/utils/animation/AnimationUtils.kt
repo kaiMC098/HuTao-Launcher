@@ -18,13 +18,36 @@
 
 package com.hutao.launcher.utils.animation
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 
 /**
- * 获取通用动画的持续时长
+ * 获取通用动画的持续时长（性能模式开启时自动归零）
  */
-private fun getAnimateSpeed(): Int = SwapTimeline.time(SwapTimeline.CONTENT_BASE)
+private fun getAnimateSpeed(): Int = SwapTimeline.swapTime(SwapTimeline.CONTENT_BASE)
+
+/**
+ * 列表卡片轻量入场缩放：仅在渲染阶段读取动画值避免逐帧重组，并在性能模式下直接跳过
+ */
+@Composable
+fun Modifier.listItemScale(initialScale: Float = 0.96f): Modifier {
+    if (SwapTimeline.isSwapClosed()) return this
+    val scale = remember { Animatable(initialValue = initialScale) }
+    LaunchedEffect(Unit) {
+        scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
+    }
+    return this.graphicsLayer {
+        val value = scale.value
+        scaleX = value
+        scaleY = value
+    }
+}
 
 fun <E> getAnimateTween(
     delayMillis: Int = 0

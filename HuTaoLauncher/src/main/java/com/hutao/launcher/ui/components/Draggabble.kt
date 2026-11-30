@@ -43,10 +43,12 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 @Composable
@@ -75,7 +77,6 @@ fun FloatingBall(
     //在首次启动时，将悬浮球放到屏幕的 TopCenter
     //确保这个行为只触发一次
     var isInitialized by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) { isInitialized = true }
 
     //检查是否是RTL布局，需要做初始位置适配
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -97,8 +98,9 @@ fun FloatingBall(
                 }
             }
     ) {
-        val parentWidth by rememberUpdatedState(constraints.maxWidth)
-        val parentHeight by rememberUpdatedState(constraints.maxHeight)
+    val parentWidth by rememberUpdatedState(constraints.maxWidth)
+    val parentHeight by rememberUpdatedState(constraints.maxHeight)
+    val topMarginPx = with(LocalDensity.current) { 6.dp.toPx() }
 
         Surface(
             modifier = Modifier
@@ -106,8 +108,9 @@ fun FloatingBall(
                     ballSize = size
                     if (isInitialized || currentPosition != Offset.Zero) return@onSizeChanged
                     val x = ((parentWidth - ballSize.width) / 2f) //默认位置 TopCenter
-                    val positionX = x.coerceIn(0f, (parentWidth - ballSize.width).toFloat())
-                    val positionY = 0f.coerceIn(0f, (parentHeight - ballSize.height).toFloat())
+                    val positionX = x.coerceIn(0f, (parentWidth - ballSize.width).toFloat().coerceAtLeast(0f))
+                    val positionY = topMarginPx.coerceIn(0f, (parentHeight - ballSize.height).toFloat().coerceAtLeast(0f))
+                    isInitialized = true
                     onPositionChanged(Offset(positionX, positionY))
                 }
                 .offset {

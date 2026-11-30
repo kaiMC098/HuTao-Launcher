@@ -24,11 +24,25 @@ import android.os.Bundle
 import android.os.Parcelable
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.jakewharton.processphoenix.ProcessPhoenix
 import com.hutao.launcher.R
 import com.hutao.launcher.context.COPY_LABEL_LINK
@@ -43,10 +57,14 @@ import com.hutao.launcher.utils.copyText
 import com.hutao.launcher.utils.file.shareFile
 import com.hutao.launcher.utils.getParcelableSafely
 import com.hutao.launcher.utils.getSerializableSafely
+import com.hutao.launcher.utils.logging.ErrorDiagnosis
+import com.hutao.launcher.utils.logging.HuTaoErrorAnalyzer
 import com.hutao.launcher.utils.network.openLink
 import com.hutao.launcher.utils.string.throwableToString
 import com.hutao.launcher.viewmodel.LogsUploadViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
 import java.io.File
 
@@ -95,6 +113,10 @@ class ErrorActivity : BaseAppCompatActivity() {
 
         val exitType = extras.getString(BUNDLE_EXIT_TYPE, EXIT_LAUNCHER)
 
+        val jvmCode = if (exitType == EXIT_JVM) {
+            extras.getParcelableSafely(BUNDLE_JVM_CRASH, JvmCrash::class.java)?.code
+        } else null
+
         val errorMessage = when (exitType) {
             EXIT_JVM -> {
                 val jvmCrash = extras.getParcelableSafely(BUNDLE_JVM_CRASH, JvmCrash::class.java) ?: return runFinish()
@@ -142,6 +164,17 @@ class ErrorActivity : BaseAppCompatActivity() {
                     }
                 )
 
+                val diagnosis by produceState<ErrorDiagnosis?>(null, logFile, errorMessage.messageBody) {
+                    value = withContext(Dispatchers.IO) {
+                        HuTaoErrorAnalyzer.analyzeFileAndMessage(
+                            logFile = logFile,
+                            messageText = errorMessage.messageBody,
+                            exitCode = jvmCode
+                        )
+                    }
+                }
+                val isVietnamese = HuTaoErrorAnalyzer.defaultIsVietnamese()
+
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = backgroundColor(),
@@ -168,6 +201,74 @@ class ErrorActivity : BaseAppCompatActivity() {
                             this@ErrorActivity.requestedOrientation = it
                         },
                     ) {
+                        diagnosis?.let { diag ->
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.error_doctor_title),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = diag.title,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = "${stringResource(R.string.error_doctor_cause_prefix)} ${diag.causeSummary}",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    diag.matchedLogSnippet?.let { snippet ->
+                                        Surface(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)
+                                        ) {
+                                            Text(
+                                                modifier = Modifier.padding(8.dp),
+                                                text = snippet,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontFamily = FontFamily.Monospace
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = stringResource(R.string.error_doctor_steps_prefix),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    diag.fixSteps.forEachIndexed { idx, step ->
+                                        Text(
+                                            text = "${idx + 1}. $step",
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        FilledTonalButton(
+                                            onClick = {
+                                                copyText(
+                                                    "HuTaoDiagnosis",
+                                                    diag.toDisplayText(isVietnamese),
+                                                    this@ErrorActivity
+                                                )
+                                            }
+                                        ) {
+                                            Text(text = stringResource(R.string.error_doctor_copy))
+                                        }
+                                    }
+                                }
+                            }
+                            HorizontalDivider()
+                        }
                         Text(
                             text = errorMessage.message,
                             style = MaterialTheme.typography.bodyMedium

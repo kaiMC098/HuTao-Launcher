@@ -20,7 +20,8 @@ object HuTaoNativeBridge {
     fun init() {
         if (sInitialized) {
             try {
-                nativeApplySocOptimizations()
+                // Warm up SoC profile lookup without pinning launcher UI thread affinity
+                nativeDetectSocProfileJson()
             } catch (_: Throwable) {
             }
         }

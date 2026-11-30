@@ -26,6 +26,8 @@ import com.hutao.launcher.R
 import com.hutao.launcher.ui.AndroidStringText
 import com.hutao.launcher.ui.theme.showThemed
 import com.hutao.launcher.ui.toAndroidString
+import com.hutao.launcher.utils.logging.ErrorCategory
+import com.hutao.launcher.utils.logging.HuTaoErrorAnalyzer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -49,11 +51,27 @@ class ErrorViewModel : ViewModel() {
         context: Context,
         tm: ThrowableMessage
     ) {
+        val rawTitle = tm.title.toAndroidString(context)
+        val rawMsg = tm.message.toAndroidString(context)
+        val combined = "$rawTitle\n$rawMsg"
+        val isVi = HuTaoErrorAnalyzer.defaultIsVietnamese()
+        val diagnosis = HuTaoErrorAnalyzer.analyzeText(combined, isVietnamese = isVi)
+        val displayMessage = if (diagnosis.category != ErrorCategory.UNKNOWN || diagnosis.matchedLogSnippet != null) {
+            buildString {
+                append(rawMsg)
+                append("\n\n──── ")
+                append(context.getString(R.string.error_doctor_title))
+                append(" ────\n")
+                append(diagnosis.toDisplayText(isVi))
+            }
+        } else {
+            rawMsg
+        }
         withContext(Dispatchers.Main) {
-            //展示一个一次性的错误信息对话框
+            //展示一个一次性的错误信息对话框（附带 HuTao Doctor 自动诊断建议）
             MaterialAlertDialogBuilder(context)
-                .setTitle(tm.title.toAndroidString(context))
-                .setMessage(tm.message.toAndroidString(context))
+                .setTitle(rawTitle)
+                .setMessage(displayMessage)
                 .setPositiveButton(R.string.generic_confirm) { dialog, _ ->
                     dialog.dismiss()
                 }.setCancelable(false)

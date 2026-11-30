@@ -25,6 +25,7 @@ import android.graphics.PorterDuffXfermode
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.Process
 import android.util.Log
 import android.view.Choreographer
 import android.view.Surface
@@ -41,9 +42,9 @@ private const val TAG = "PetLib"
 private const val SURFACE_FAILURE_LIMIT = 10
 
 /**
- * 帧间隔下限（40fps，平衡流畅度与 CPU 功耗）
+ * 帧间隔下限（25fps，保持预览顺滑同时显著降低 CPU/UI 抢占与发热）
  */
-private const val MIN_FRAME_INTERVAL_NANOS = 1_000_000_000L / 40L
+private const val MIN_FRAME_INTERVAL_NANOS = 1_000_000_000L / 25L
 
 /** 归一化到 (-π, π]，供最短路径回正 */
 private fun wrapPi(angle: Float): Float {
@@ -73,7 +74,7 @@ class PetController(
     arm: ArmModel?,
     private val defaultYaw: Float = 0f
 ) : AutoCloseable {
-    private val thread = HandlerThread("PetLibRender").apply { start() }
+    private val thread = HandlerThread("PetLibRender", Process.THREAD_PRIORITY_BACKGROUND).apply { start() }
     private val handler = Handler(thread.looper)
     private val mainHandler = Handler(Looper.getMainLooper())
 

@@ -1147,8 +1147,6 @@
     <string name="settings_gamepad_config_create_name">Название конфига</string>
     <string name="settings_gamepad_config_create_contains">Конфиг с таким названием уже существует</string>
     <string name="settings_gamepad_config_no_items">Конфиги не созданы, переключаться некуда</string>
-    <string name="settings_launcher_festivals_effects_title">Постоянные эффекты праздничных пасхалок</string>
-    <string name="settings_launcher_festivals_effects_summary">Отображать постоянные пасхальные эффекты в определённые периоды времени</string>
     <string name="control_manage_import">Импорт раскладки</string>
     <string name="control_editor_layers_delete">Вы уверены, что хотите удалить слой раскладки %s?</string>
     <string name="control_editor_layers_attribute_hide_when_mouse">Скрывать при использовании мыши</string>
@@ -1161,9 +1159,6 @@
     <string name="vibrate_kind_double_click">Двойной клик</string>
     <string name="vibrate_kind_heavy_click">Сильный клик</string>
     <string name="vibrate_kind_tick">Тик</string>
-    <string name="festivals_new_year">С Новым Годом!</string>
-    <string name="festivals_april_fools">С Первым апреля!</string>
-    <string name="festivals_christmas">С Рождеством!</string>
     <string name="game_vulkan_check_title">Vulkan проверен</string>
     <string name="game_vulkan_check_text">Проверьте, поддерживает ли ваше устройство запуск Minecraft 26.2+ с Vulkan. Результаты приведены только для справки.</string>
     <string name="game_vulkan_check_version">Vulkan версия: %s</string>

@@ -864,9 +864,6 @@
     <string name="versions_config_vibrate_kind_summary">Touch Controller 모드의 진동 유형을 설정합니다</string>
     <string name="servers_list_players_full">가득참</string>
     <string name="settings_control_mouse_hide_summary">상황에 따라 가상 마우스를 숨기고 싶은 경우가 있습니다. 이 설정은 물리적 마우스와 스와이프 조작에 영향을 주지 않습니다</string>
-    <string name="festivals_christmas">메리 크리스마스!</string>
-    <string name="festivals_april_fools">행복한 만우절 보내세요!</string>
-    <string name="festivals_new_year">새해 복 많이 받으세요!</string>
     <string name="vibrate_kind_tick">틱</string>
     <string name="vibrate_kind_double_click">더블 클릭</string>
     <string name="about_library_title">서드파티 라이브러리</string>

@@ -227,7 +227,11 @@ private fun QuickDownloadDialog(
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(versions) { version ->
+                        items(
+                            count = versions.size,
+                            key = { it }
+                        ) { idx ->
+                            val version = versions[idx]
                             val compatibility = request.compatibilityWith(version)
                             SelectVersionListItem(
                                 modifier = Modifier.fillMaxWidth(),

@@ -84,29 +84,32 @@ pub fn classify_soc(manufacturer: &str, model: &str, hardware: &str) -> SocProfi
 
     let mut env_overrides = vec![
         ("LIBGL_NOERROR".to_string(), "1".to_string()),
+        ("LIBGL_MIPMAP".to_string(), "3".to_string()),
         ("MESA_GLSL_CACHE_DISABLE".to_string(), "false".to_string()),
     ];
 
     let (recommended_renderer, enable_turnip, big_core_freq_threshold_pct) = match vendor {
         SocVendor::MediaTekDimensity => {
-            // Tối ưu chuyên biệt cho GPU Mali / Immortalis & cụm nhân Prime/Big trên Dimensity
+            // Tối ưu cho GPU Mali / Immortalis & cụm nhân Prime/Big trên Dimensity mà không làm giảm chất lượng texture
             env_overrides.push(("POJAV_DIMENSITY_OPT".to_string(), "1".to_string()));
             env_overrides.push(("LIBGL_NPOT".to_string(), "1".to_string()));
             env_overrides.push(("LIBGL_FASTEXACT".to_string(), "1".to_string()));
-            env_overrides.push(("LIBGL_SHRINK".to_string(), "2".to_string()));
-            ("opengles2".to_string(), false, 80)
+            ("opengles3".to_string(), false, 80)
         }
         SocVendor::MediaTekHelio => {
             env_overrides.push(("LIBGL_NPOT".to_string(), "1".to_string()));
-            env_overrides.push(("LIBGL_SHRINK".to_string(), "2".to_string()));
             ("opengles2".to_string(), false, 85)
         }
         SocVendor::QualcommSnapdragon => {
             // Tối ưu Adreno + hỗ trợ Turnip Vulkan driver
             env_overrides.push(("POJAV_SNAPDRAGON_OPT".to_string(), "1".to_string()));
-            ("opengles2".to_string(), true, 80)
+            ("opengles3".to_string(), true, 80)
         }
-        SocVendor::SamsungExynos | SocVendor::GoogleTensor | SocVendor::Unisoc => {
+        SocVendor::SamsungExynos | SocVendor::GoogleTensor => {
+            env_overrides.push(("LIBGL_NPOT".to_string(), "1".to_string()));
+            ("opengles3".to_string(), false, 80)
+        }
+        SocVendor::Unisoc => {
             env_overrides.push(("LIBGL_NPOT".to_string(), "1".to_string()));
             ("opengles2".to_string(), false, 80)
         }
@@ -136,7 +139,8 @@ mod tests {
         assert_eq!(p.vendor, SocVendor::MediaTekDimensity);
         assert_eq!(p.gpu_family, GpuFamily::ArmMaliImmortalis);
         assert!(!p.enable_turnip);
-        assert_eq!(p.recommended_renderer, "opengles2");
+        assert_eq!(p.recommended_renderer, "opengles3");
+        assert!(!p.env_overrides.iter().any(|(k, _)| k == "LIBGL_SHRINK"));
     }
 
     #[test]
@@ -145,6 +149,33 @@ mod tests {
         assert_eq!(p.vendor, SocVendor::QualcommSnapdragon);
         assert_eq!(p.gpu_family, GpuFamily::QualcommAdreno);
         assert!(p.enable_turnip);
+        assert_eq!(p.recommended_renderer, "opengles3");
+    }
+
+    #[test]
+    fn test_no_texture_shrink_on_any_vendor() {
+        let samples = [
+            ("Mediatek", "MT6897", "mt6897"),
+            ("Mediatek", "Helio G99", "mt6789"),
+            ("MediaTek", "Helio G85", "mt6768"),
+            ("Qualcomm", "SM8650", "qcom"),
+            ("Samsung", "SM-A546E", "s5e8835"),
+        ];
+        for (mfg, model, hw) in samples {
+            let p = classify_soc(mfg, model, hw);
+            assert!(
+                !p.env_overrides.iter().any(|(k, _)| k == "LIBGL_SHRINK"),
+                "LIBGL_SHRINK must not be forced on {} {}",
+                mfg,
+                model
+            );
+            assert!(
+                p.env_overrides.iter().any(|(k, v)| k == "LIBGL_MIPMAP" && v == "3"),
+                "LIBGL_MIPMAP=3 missing on {} {}",
+                mfg,
+                model
+            );
+        }
     }
 
     #[test]

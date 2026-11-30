@@ -31,6 +31,8 @@ import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 open class BaseAppCompatActivity : FullScreenAppCompatActivity() {
+    private var hasResumedOnce = false
+
     @CallSuper
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,8 +44,12 @@ open class BaseAppCompatActivity : FullScreenAppCompatActivity() {
     @CallSuper
     override fun onResume() {
         super.onResume()
-        loadAllSettings(this, true)
-        checkStoragePermissions()
+        if (hasResumedOnce) {
+            loadAllSettings(this, true)
+            checkStoragePermissions()
+        } else {
+            hasResumedOnce = true
+        }
         refreshTaskDescription()
     }
 

@@ -20,14 +20,13 @@ package com.hutao.launcher.ui.screens.game.elements
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandIn
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkOut
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -35,10 +34,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -72,9 +73,15 @@ fun DraggableGameBall(
     onClick: () -> Unit = {}
 ) {
     var isDragging by remember { mutableStateOf(false) }
-    var dragVelocityX by remember { mutableFloatStateOf(0f) }
+    val dragVelocityState = remember { mutableFloatStateOf(0f) }
     var facingLeft by remember { mutableStateOf(false) }
     var tapCount by remember { mutableIntStateOf(0) }
+
+    val pillShape = if (showMemory || fpsDisplayMode == FpsDisplayMode.CHART) {
+        MaterialTheme.shapes.medium
+    } else {
+        CircleShape
+    }
 
     FloatingBall(
         modifier = Modifier.focusProperties {
@@ -83,19 +90,25 @@ fun DraggableGameBall(
         position = position,
         onPositionChanged = onPositionChanged,
         onSavePos = onSavePos,
+        shape = pillShape,
         onClick = {
             tapCount++
             onClick()
         },
         onDragStateChanged = { draggingNow, delta ->
-            isDragging = draggingNow
+            if (isDragging != draggingNow) {
+                isDragging = draggingNow
+            }
             if (draggingNow) {
-                dragVelocityX = delta.x
-                if (abs(delta.x) > 1.2f) {
-                    facingLeft = delta.x < 0f
+                dragVelocityState.floatValue = delta.x
+                if (abs(delta.x) > 1.5f) {
+                    val nextFacing = delta.x < 0f
+                    if (facingLeft != nextFacing) {
+                        facingLeft = nextFacing
+                    }
                 }
             } else {
-                dragVelocityX = 0f
+                dragVelocityState.floatValue = 0f
             }
         },
         alpha = alpha
@@ -109,7 +122,7 @@ fun DraggableGameBall(
             showMemory = showMemory,
             opened = opened,
             isDragging = isDragging,
-            dragVelocityX = dragVelocityX,
+            dragVelocityX = { dragVelocityState.floatValue },
             facingLeft = facingLeft,
             tapCount = tapCount
         )
@@ -126,30 +139,21 @@ private fun GameBallContent(
     showMemory: Boolean,
     opened: Boolean,
     isDragging: Boolean,
-    dragVelocityX: Float,
+    dragVelocityX: () -> Float,
     facingLeft: Boolean,
     tapCount: Int
 ) {
-    val fps = gameFps()
-    val history = fpsHistory()
-    val fpsMaxValue = fpsMax()
-    val fpsMinValue = fpsMin()
-
-    val showFps = remember(fps) {
-        fps != null
-    }
+    val showFps by remember { derivedStateOf { gameFps() != null } }
+    val showIcon = !(showMemory || (showFps && fpsDisplayMode == FpsDisplayMode.CHART))
 
     Row(
-        modifier = Modifier.padding(all = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        val showIcon = !(showMemory || (showFps && fpsDisplayMode == FpsDisplayMode.CHART))
-
-        AnimatedVisibility(
-            visible = showIcon
-        ) {
+        AnimatedVisibility(visible = showIcon) {
             HuTaoMascotSprite(
-                mascotSize = 30.dp,
+                mascotSize = 28.dp,
                 isDragging = isDragging,
                 dragVelocityX = dragVelocityX,
                 facingLeft = facingLeft,
@@ -158,73 +162,57 @@ private fun GameBallContent(
             )
         }
 
-        AnimatedVisibility(
-            visible = showFps || showMemory
-        ) {
-            Spacer(Modifier.width(4.dp))
-        }
-
-        //实际内容
-        Column(
-            modifier = Modifier
-                .wrapContentSize()
-                .animateContentSize()
-                .width(IntrinsicSize.Max)
-        ) {
-            CustomAnimatedVisibility(
-                visible = showFps || showMemory
+        if (showFps || showMemory) {
+            Column(
+                modifier = Modifier.widthIn(min = 0.dp)
             ) {
-                Spacer(Modifier.height(4.dp))
-            }
-            //帧率显示
-            CustomAnimatedVisibility(
-                visible = showFps
-            ) {
-                if (fpsDisplayMode == FpsDisplayMode.CHART) {
-                    //帧率图表
-                    FpsChart(
-                        modifier = Modifier.padding(end = 4.dp),
-                        history = history,
-                        fpsMax = fpsMaxValue,
-                        fpsMin = fpsMinValue
-                    )
-                } else {
-                    Text(
-                        modifier = Modifier.padding(end = 4.dp),
-                        text = "FPS: ${fps ?: 0}",
-                        style = MaterialTheme.typography.labelMedium
+                CustomAnimatedVisibility(visible = showFps) {
+                    if (fpsDisplayMode == FpsDisplayMode.CHART) {
+                        FpsChart(
+                            modifier = Modifier.padding(end = 2.dp),
+                            history = fpsHistory(),
+                            fpsMax = fpsMax(),
+                            fpsMin = fpsMin()
+                        )
+                    } else {
+                        FpsBadgeText(gameFps = gameFps)
+                    }
+                }
+                if (showFps && showMemory) {
+                    Spacer(Modifier.height(4.dp))
+                }
+                CustomAnimatedVisibility(visible = showMemory) {
+                    MemoryPreview(
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 168.dp)
+                            .fillMaxWidth()
+                            .padding(end = 2.dp),
+                        mainColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                        backgroundColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                        textStyle = MaterialTheme.typography.labelSmall,
+                        usedText = { usedMemory, totalMemory ->
+                            "${usedMemory.toInt()}MB/${totalMemory.toInt()}MB"
+                        }
                     )
                 }
             }
-            CustomAnimatedVisibility(
-                visible = showFps && showMemory
-            ) {
-                Spacer(Modifier.height(4.dp))
-            }
-            //内存显示
-            CustomAnimatedVisibility(
-                visible = showMemory
-            ) {
-                MemoryPreview(
-                    modifier = Modifier
-                        .defaultMinSize(minWidth = 168.dp)
-                        .fillMaxWidth()
-                        .padding(end = 4.dp),
-                    mainColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
-                    backgroundColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                    textStyle = MaterialTheme.typography.labelSmall,
-                    usedText = { usedMemory, totalMemory ->
-                        "${usedMemory.toInt()}MB/${totalMemory.toInt()}MB"
-                    }
-                )
-            }
-            CustomAnimatedVisibility(
-                visible = showFps || showMemory
-            ) {
-                Spacer(Modifier.height(4.dp))
-            }
         }
     }
+}
+
+@Composable
+private fun FpsBadgeText(
+    gameFps: () -> Int?
+) {
+    val fps = gameFps() ?: 0
+    val style = MaterialTheme.typography.labelMedium
+    val tnumStyle = remember(style) { style.copy(fontFeatureSettings = "tnum") }
+    Text(
+        modifier = Modifier.padding(end = 4.dp),
+        text = "FPS: $fps",
+        style = tnumStyle,
+        maxLines = 1
+    )
 }
 
 @Composable

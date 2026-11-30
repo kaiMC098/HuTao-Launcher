@@ -605,9 +605,11 @@ fun <T> SimpleListDialog(
                     if (showConfirm) {
                         Button(
                             modifier = Modifier.fillMaxWidth(),
+                            enabled = selectedItem != null,
                             onClick = {
-                                if (selectedItem != null) {
-                                    onItemSelected(selectedItem!!)
+                                val chosen = selectedItem
+                                if (chosen != null) {
+                                    onItemSelected(chosen)
                                     onDismissRequest(true)
                                 }
                             }

@@ -142,7 +142,7 @@ fun downloadLegalDoc(url: URL, target: File, token: String) {
     connection.connectTimeout = 15000
     connection.readTimeout = 30000
     connection.setRequestProperty("Authorization", "Bearer $token")
-    connection.setRequestProperty("User-Agent", "ZalithLauncher2-legal-docs-fetch")
+    connection.setRequestProperty("User-Agent", "HuTaoLauncher-legal-docs-fetch")
     if (connection.responseCode !in 200..299) {
         throw GradleException("Legal doc download failed (HTTP ${connection.responseCode}): $url")
     }

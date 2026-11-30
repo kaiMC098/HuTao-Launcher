@@ -22,7 +22,6 @@ import android.app.Activity
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -54,7 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -91,7 +89,7 @@ import com.hutao.launcher.ui.theme.cardColor
 import com.hutao.launcher.ui.theme.itemColor
 import com.hutao.launcher.ui.theme.onCardColor
 import com.hutao.launcher.ui.theme.onItemColor
-import com.hutao.launcher.utils.animation.getAnimateTween
+import com.hutao.launcher.utils.animation.listItemScale
 import com.hutao.launcher.utils.device.Architecture
 import com.hutao.launcher.utils.file.checkExtensionOrThrow
 import com.hutao.launcher.utils.string.getMessageOrToString
@@ -233,7 +231,10 @@ fun JavaManageScreen(
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 state = scrollState,
             ) {
-                items(runtimes) { runtime ->
+                items(
+                    items = runtimes,
+                    key = { it.name }
+                ) { runtime ->
                     JavaRuntimeItem(
                         runtime = runtime,
                         modifier = Modifier
@@ -370,12 +371,8 @@ private fun JavaRuntimeItem(
     onClick: () -> Unit = {},
     onDeleteClick: (() -> Unit)? = null
 ) {
-    val scale = remember { Animatable(initialValue = 0.95f) }
-    LaunchedEffect(Unit) {
-        scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-    }
     Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
+        modifier = modifier.listItemScale(),
         color = color,
         contentColor = contentColor,
         shape = MaterialTheme.shapes.large,
@@ -498,7 +495,10 @@ private fun SelectJavaRuntimeDialog(
                         state = scrollState,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(runtimes) { runtime ->
+                        items(
+                            items = runtimes,
+                            key = { it.name }
+                        ) { runtime ->
                             JavaRuntimeItem(
                                 runtime = runtime,
                                 onClick = { onSelectRuntime(runtime) },

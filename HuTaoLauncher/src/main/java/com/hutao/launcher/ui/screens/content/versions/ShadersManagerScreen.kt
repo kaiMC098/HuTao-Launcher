@@ -19,7 +19,6 @@
 package com.hutao.launcher.ui.screens.content.versions
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
@@ -69,7 +68,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -113,7 +111,7 @@ import com.hutao.launcher.ui.screens.content.versions.elements.filterShaders
 import com.hutao.launcher.ui.screens.content.versions.layouts.VersionChunkBackground
 import com.hutao.launcher.ui.theme.itemColor
 import com.hutao.launcher.ui.theme.onItemColor
-import com.hutao.launcher.utils.animation.getAnimateTween
+import com.hutao.launcher.utils.animation.listItemScale
 import com.hutao.launcher.utils.file.FolderFileCounter
 import com.hutao.launcher.utils.file.formatFileSize
 import com.hutao.launcher.viewmodel.ErrorViewModel
@@ -611,7 +609,10 @@ private fun ShadersList(
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 state = scrollState,
             ) {
-                items(list) { info ->
+                items(
+                    items = list,
+                    key = { it.file.absolutePath }
+                ) { info ->
                     ShaderPackItem(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -667,14 +668,9 @@ private fun ShaderPackItem(
         else (-1).dp
     )
 
-    val scale = remember { Animatable(initialValue = 0.95f) }
-    LaunchedEffect(Unit) {
-        scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-    }
-
     Surface(
         modifier = modifier
-            .graphicsLayer(scaleY = scale.value, scaleX = scale.value)
+            .listItemScale()
             .border(
                 width = borderWidth,
                 color = borderColor,

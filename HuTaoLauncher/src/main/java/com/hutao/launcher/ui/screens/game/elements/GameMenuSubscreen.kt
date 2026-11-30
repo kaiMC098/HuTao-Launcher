@@ -160,6 +160,7 @@ fun GameMenuSubscreen(
 
                 HorizontalPager(
                     state = pagerState,
+                    beyondViewportPageCount = 0,
                     userScrollEnabled = false,
                     modifier = Modifier
                         .fillMaxWidth()

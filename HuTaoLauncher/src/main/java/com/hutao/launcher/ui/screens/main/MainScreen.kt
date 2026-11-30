@@ -111,11 +111,9 @@ import com.hutao.launcher.ui.screens.onBack
 import com.hutao.launcher.ui.screens.rememberTransitionSpec
 import com.hutao.launcher.ui.theme.backgroundColor
 import com.hutao.launcher.ui.theme.cardColor
-import com.hutao.launcher.ui.theme.festivals.FestivalTitleText
 import com.hutao.launcher.ui.theme.onBackgroundColor
 import com.hutao.launcher.ui.theme.onCardColor
 import com.hutao.launcher.utils.animation.getAnimateTween
-import com.hutao.launcher.utils.festival.LocalFestivals
 import com.hutao.launcher.utils.file.formatFileSize
 import com.hutao.launcher.viewmodel.ErrorViewModel
 import com.hutao.launcher.viewmodel.EventViewModel
@@ -268,8 +266,6 @@ private fun <E: TitledNavKey> TopBar(
     changeExpandedState: () -> Unit,
     onUpdateClick: () -> Unit,
 ) {
-    val festivals = LocalFestivals.current
-
     val inMultiplayerScreen = mainScreenKey is NormalNavKey.Multiplayer
     val inDownloadScreen = mainScreenKey is NestedNavKey.Download
     val inSettingsScreen = mainScreenKey is NestedNavKey.Settings
@@ -347,20 +343,12 @@ private fun <E: TitledNavKey> TopBar(
                 val maxLines = 1
 
                 if (parent == null) {
-                    if (festivals.isEmpty()) {
-                        Text(
-                            text = BuildKeys.LAUNCHER_IDENTIFIER,
-                            style = style,
-                            softWrap = softWarp,
-                            maxLines = maxLines
-                        )
-                    } else {
-                        FestivalTitleText(
-                            festivals = festivals,
-                            style = style,
-                            maxLines = maxLines
-                        )
-                    }
+                    Text(
+                        text = BuildKeys.LAUNCHER_IDENTIFIER,
+                        style = style,
+                        softWrap = softWarp,
+                        maxLines = maxLines
+                    )
                 } else {
                     val titleText = if (child != null) {
                         androidText(parent, androidText(" - "), child)

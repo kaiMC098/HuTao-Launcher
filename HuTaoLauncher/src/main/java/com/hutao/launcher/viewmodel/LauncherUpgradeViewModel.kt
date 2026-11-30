@@ -57,6 +57,7 @@ import com.hutao.launcher.upgrade.HuTaoGitHubUpdater
 import com.hutao.launcher.upgrade.RemoteData
 import com.hutao.launcher.upgrade.TooFrequentOperationException
 import com.hutao.launcher.upgrade.UpgradePrefs
+import com.hutao.launcher.utils.file.formatFileSize
 import com.hutao.launcher.utils.logging.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -65,6 +66,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 
@@ -76,11 +78,18 @@ sealed interface LauncherUpgradeOperation {
     data class Upgrade(val data: RemoteData) : LauncherUpgradeOperation
     /** 选择要安装的安装包文件 */
     data class SelectApk(val data: RemoteData) : LauncherUpgradeOperation
-    /** 正在应用内下载并安装 APK */
+    /** 正在应用内下载 APK */
     data class DownloadingApk(
         val file: RemoteData.RemoteFile,
-        val progress: Float,
+        val downloadedBytes: Long = 0L,
+        val totalBytes: Long = file.size,
         val error: String? = null
+    ) : LauncherUpgradeOperation
+    /** APK 已下载完成，等待/触发安装（支持权限授予后一键继续安装） */
+    data class ReadyToInstall(
+        val file: RemoteData.RemoteFile,
+        val apkFile: File,
+        val needsPermission: Boolean
     ) : LauncherUpgradeOperation
     /** 打开网盘分享 */
     data class OpenCloudDrive(val cloudDrive: RemoteData.CloudDrive) : LauncherUpgradeOperation
@@ -214,31 +223,51 @@ class LauncherUpgradeViewModel : ViewModel() {
         val appContext = context.applicationContext
         downloadJob?.cancel()
         downloadJob = viewModelScope.launch {
-            operation = LauncherUpgradeOperation.DownloadingApk(file = file, progress = 0f)
+            operation = LauncherUpgradeOperation.DownloadingApk(
+                file = file,
+                downloadedBytes = 0L,
+                totalBytes = file.size
+            )
             try {
                 var lastReportTime = 0L
-                val apkFile = HuTaoGitHubUpdater.downloadApkToCache(appContext, file) { progress ->
+                val mainDispatcher = Dispatchers.Main.immediate
+                val apkFile = HuTaoGitHubUpdater.downloadApkToCache(appContext, file) { downloaded, total ->
                     val now = System.currentTimeMillis()
-                    if (now - lastReportTime >= 120L || progress >= 1f) {
+                    if (now - lastReportTime >= 150L || (total > 0L && downloaded >= total)) {
                         lastReportTime = now
-                        viewModelScope.launch(Dispatchers.Main.immediate) {
-                            val current = operation
-                            if (current is LauncherUpgradeOperation.DownloadingApk && current.file == file) {
-                                operation = current.copy(progress = progress)
+                        val current = operation
+                        if (current is LauncherUpgradeOperation.DownloadingApk && current.file == file) {
+                            viewModelScope.launch(mainDispatcher) {
+                                val latest = operation
+                                if (latest is LauncherUpgradeOperation.DownloadingApk && latest.file == file) {
+                                    operation = latest.copy(
+                                        downloadedBytes = downloaded,
+                                        totalBytes = if (total > 0L) total else latest.totalBytes
+                                    )
+                                }
                             }
                         }
                     }
                 }
-                operation = LauncherUpgradeOperation.None
-                HuTaoGitHubUpdater.installApk(appContext, apkFile)
+                val launchedInstaller = HuTaoGitHubUpdater.installApk(appContext, apkFile)
+                operation = if (launchedInstaller) {
+                    LauncherUpgradeOperation.None
+                } else {
+                    LauncherUpgradeOperation.ReadyToInstall(
+                        file = file,
+                        apkFile = apkFile,
+                        needsPermission = true
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
                 Logger.warning(TAG, "Failed to download/install update APK", t)
                 operation = LauncherUpgradeOperation.DownloadingApk(
                     file = file,
-                    progress = 0f,
-                    error = t.localizedMessage ?: "Download failed"
+                    downloadedBytes = 0L,
+                    totalBytes = file.size,
+                    error = t.localizedMessage ?: t.javaClass.simpleName
                 )
             }
         }
@@ -260,6 +289,7 @@ fun LauncherUpgradeOperation(
     onIgnoredClick: (code: Int) -> Unit,
     onLinkClick: (String) -> Unit,
     onDownloadFile: ((RemoteData.RemoteFile) -> Unit)? = null,
+    onInstallApk: ((File) -> Unit)? = null,
     onCancelDownload: () -> Unit = {}
 ) {
     when (operation) {
@@ -290,8 +320,10 @@ fun LauncherUpgradeOperation(
         is LauncherUpgradeOperation.SelectApk -> {
             UpgradeFilesDialog(
                 data = operation.data,
-                onDismissRequest = {
-                    onChanged(LauncherUpgradeOperation.None)
+                onDismissRequest = { selected ->
+                    if (!selected && operation == LauncherUpgradeOperation.SelectApk(operation.data)) {
+                        onChanged(LauncherUpgradeOperation.None)
+                    }
                 },
                 onFileSelected = { file ->
                     if (onDownloadFile != null) {
@@ -304,7 +336,11 @@ fun LauncherUpgradeOperation(
             )
         }
         is LauncherUpgradeOperation.DownloadingApk -> {
-            val percent = (operation.progress * 100f).roundToInt().coerceIn(0, 100)
+            val total = operation.totalBytes
+            val progress = if (total > 0L) {
+                (operation.downloadedBytes.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+            } else 0f
+            val percent = (progress * 100f).roundToInt().coerceIn(0, 100)
             AppAlertDialog(
                 onDismissRequest = {},
                 title = {
@@ -328,14 +364,22 @@ fun LauncherUpgradeOperation(
                         )
                         if (operation.error == null) {
                             Spacer(modifier = Modifier.height(4.dp))
-                            LinearProgressIndicator(
-                                progress = { operation.progress },
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Text(
-                                text = "$percent%",
-                                style = MaterialTheme.typography.labelMedium
-                            )
+                            if (total > 0L) {
+                                LinearProgressIndicator(
+                                    progress = { progress },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Text(
+                                    text = "$percent% · ${formatFileSize(operation.downloadedBytes)} / ${formatFileSize(total)}",
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            } else {
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                Text(
+                                    text = formatFileSize(operation.downloadedBytes),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
                         } else {
                             Text(
                                 text = operation.error,
@@ -346,24 +390,90 @@ fun LauncherUpgradeOperation(
                     }
                 },
                 confirmButton = {
+                    if (operation.error != null && onDownloadFile != null) {
+                        Button(
+                            onClick = { onDownloadFile(operation.file) }
+                        ) {
+                            MarqueeText(text = stringResource(R.string.generic_retry))
+                        }
+                    } else {
+                        Button(
+                            onClick = {
+                                onLinkClick(operation.file.uri)
+                                onCancelDownload()
+                                onChanged(LauncherUpgradeOperation.None)
+                            }
+                        ) {
+                            MarqueeText(text = stringResource(R.string.upgrade_open_in_browser))
+                        }
+                    }
+                },
+                dismissButton = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (operation.error != null) {
+                            FilledTonalButton(
+                                onClick = {
+                                    onLinkClick(operation.file.uri)
+                                    onChanged(LauncherUpgradeOperation.None)
+                                }
+                            ) {
+                                MarqueeText(text = stringResource(R.string.upgrade_open_in_browser))
+                            }
+                        }
+                        FilledTonalButton(
+                            onClick = {
+                                onCancelDownload()
+                                onChanged(LauncherUpgradeOperation.None)
+                            }
+                        ) {
+                            MarqueeText(text = stringResource(R.string.generic_cancel))
+                        }
+                    }
+                }
+            )
+        }
+        is LauncherUpgradeOperation.ReadyToInstall -> {
+            AppAlertDialog(
+                onDismissRequest = { onChanged(LauncherUpgradeOperation.None) },
+                title = {
+                    Text(
+                        text = stringResource(R.string.upgrade_ready_install_title),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MarqueeText(
+                            text = operation.file.fileName,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        if (operation.needsPermission) {
+                            Text(
+                                text = stringResource(R.string.upgrade_ready_install_permission),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
                     Button(
                         onClick = {
-                            onLinkClick(operation.file.uri)
-                            onCancelDownload()
-                            onChanged(LauncherUpgradeOperation.None)
+                            if (onInstallApk != null) {
+                                onInstallApk(operation.apkFile)
+                            } else {
+                                onLinkClick(operation.file.uri)
+                                onChanged(LauncherUpgradeOperation.None)
+                            }
                         }
                     ) {
-                        MarqueeText(text = stringResource(R.string.upgrade_open_in_browser))
+                        MarqueeText(text = stringResource(R.string.upgrade_ready_install_action))
                     }
                 },
                 dismissButton = {
                     FilledTonalButton(
-                        onClick = {
-                            onCancelDownload()
-                            onChanged(LauncherUpgradeOperation.None)
-                        }
+                        onClick = { onChanged(LauncherUpgradeOperation.None) }
                     ) {
-                        MarqueeText(text = stringResource(R.string.generic_cancel))
+                        MarqueeText(text = stringResource(R.string.generic_close))
                     }
                 }
             )

@@ -57,6 +57,7 @@ import com.movtery.cardgrid.model.CardType
 import com.hutao.launcher.BuildKeys
 import com.hutao.launcher.R
 import com.hutao.launcher.rust.BoostResult
+import com.hutao.launcher.rust.GraphicsPreset
 import com.hutao.launcher.rust.HuTaoOptimizer
 import com.hutao.launcher.setting.LauncherSettings
 import com.hutao.launcher.ui.components.BackgroundCard
@@ -141,7 +142,9 @@ object HomeCards {
         var rec by remember { mutableStateOf(HuTaoOptimizer.getRecommendation(context)) }
         var boostResult by remember { mutableStateOf<BoostResult?>(null) }
         var presetApplied by remember { mutableStateOf(false) }
+        var activeGraphicsPreset by remember { mutableStateOf<GraphicsPreset?>(null) }
         var isBoosting by remember { mutableStateOf(false) }
+        var isApplyingPreset by remember { mutableStateOf(false) }
         val perfMode = LauncherSettings.launcherPerformanceMode.state
 
         val usedFraction = if (rec.ramTotalMb > 0L) {
@@ -190,7 +193,7 @@ object HomeCards {
                 }
 
                 Text(
-                    text = "${rec.socLabel} · ${rec.gpuLabel} · ${stringResource(R.string.home_hutao_boost_renderer, rec.recommendedRenderer)}",
+                    text = "${rec.socLabel} · ${rec.gpuLabel} · ${stringResource(R.string.home_hutao_boost_renderer, rec.recommendedRendererName)}",
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.alpha(0.88f)
                 )
@@ -199,7 +202,8 @@ object HomeCards {
                     progress = { usedFraction },
                     modifier = Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    drawStopIndicator = {}
                 )
 
                 Row(
@@ -246,7 +250,24 @@ object HomeCards {
 
                 if (presetApplied) {
                     Text(
-                        text = stringResource(R.string.home_hutao_boost_applied, rec.recommendedRamMb),
+                        text = stringResource(
+                            R.string.home_hutao_boost_applied,
+                            rec.recommendedRamMb,
+                            rec.recommendedRendererName
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                activeGraphicsPreset?.let { preset ->
+                    val label = when (preset) {
+                        GraphicsPreset.HD_QUALITY -> stringResource(R.string.home_hutao_boost_chip_hd)
+                        GraphicsPreset.FPS_BOOST -> stringResource(R.string.home_hutao_boost_chip_fps)
+                        GraphicsPreset.BALANCED -> rec.recommendedRendererName
+                    }
+                    Text(
+                        text = stringResource(R.string.home_hutao_boost_graphics_applied, label),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -273,13 +294,55 @@ object HomeCards {
                     }
 
                     FilledTonalButton(
+                        enabled = !isApplyingPreset,
                         onClick = {
-                            rec = HuTaoOptimizer.applySmartPreset(context)
-                            presetApplied = true
+                            scope.launch {
+                                isApplyingPreset = true
+                                rec = HuTaoOptimizer.applySmartPreset(context)
+                                presetApplied = true
+                                activeGraphicsPreset = null
+                                isApplyingPreset = false
+                            }
                         }
                     ) {
                         Text(text = stringResource(R.string.home_hutao_boost_action_auto))
                     }
+
+                    FilterChip(
+                        selected = activeGraphicsPreset == GraphicsPreset.HD_QUALITY,
+                        onClick = {
+                            if (!isApplyingPreset) {
+                                scope.launch {
+                                    isApplyingPreset = true
+                                    HuTaoOptimizer.applyGraphicsPreset(context, GraphicsPreset.HD_QUALITY)
+                                    activeGraphicsPreset = GraphicsPreset.HD_QUALITY
+                                    presetApplied = false
+                                    isApplyingPreset = false
+                                }
+                            }
+                        },
+                        label = {
+                            Text(text = stringResource(R.string.home_hutao_boost_chip_hd))
+                        }
+                    )
+
+                    FilterChip(
+                        selected = activeGraphicsPreset == GraphicsPreset.FPS_BOOST,
+                        onClick = {
+                            if (!isApplyingPreset) {
+                                scope.launch {
+                                    isApplyingPreset = true
+                                    HuTaoOptimizer.applyGraphicsPreset(context, GraphicsPreset.FPS_BOOST)
+                                    activeGraphicsPreset = GraphicsPreset.FPS_BOOST
+                                    presetApplied = false
+                                    isApplyingPreset = false
+                                }
+                            }
+                        },
+                        label = {
+                            Text(text = stringResource(R.string.home_hutao_boost_chip_fps))
+                        }
+                    )
 
                     FilterChip(
                         selected = perfMode,

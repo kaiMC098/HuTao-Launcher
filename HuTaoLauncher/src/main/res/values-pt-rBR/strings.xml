@@ -1103,11 +1103,6 @@
     <string name="settings_game_native_lib_plugin_title">Plugins da Biblioteca Nativa</string>
     <string name="settings_game_native_lib_plugin_summary">Lista todos os plugins de biblioteca nativa carregados.\nVocê pode ativá-los ou desativá-los na lista.</string>
     <string name="version_summary_fools_herd_craft">Pare de organizar seu inventário - seus itens e blocos querem se espalhar livremente!</string>
-    <string name="festivals_new_year">Feliz Ano Novo!</string>
-    <string name="festivals_april_fools">Feliz Dia da Mentira!</string>
-    <string name="festivals_christmas">Feliz Natal!</string>
-    <string name="settings_launcher_festivals_effects_title">Ovos de Páscoa em festivais</string>
-    <string name="settings_launcher_festivals_effects_summary">Exibir efeitos persistentes de easter egg durante períodos específicos</string>
     <string name="control_manage_import">Importar layout do HUD</string>
     <string name="control_editor_layers_delete">Mano, ocê tem certeza que deseja excluir a camada %s do seu HUD?</string>
     <string name="control_editor_layers_attribute_hide_when_mouse">Ocultar ao usar o mouse</string>
@@ -1443,8 +1438,6 @@
     <string name="guide_joystick_events_lock_text4">Toque no botão para editar os eventos de acionamento</string>
     <string name="guide_joystick_events_events_text1">Os eventos acionáveis são os mesmos dos botões normais, com muita liberdade</string>
     <string name="guide_joystick_events_events_text2">Se você só quer controlar o jogo, edite os mapeamentos de teclas reais na seção “Tecla”</string>
-    <string name="festivals_halloween">Feliz dia das bruxas!</string>
-    <string name="festivals_valentines">Feliz Dia dos Namorados!</string>
     <string name="launch_check_environment">Verificando o ambiente do jogo</string>
     <string name="cape_name_hero">Herói</string>
     <string name="cape_name_twisted">Torcido</string>

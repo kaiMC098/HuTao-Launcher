@@ -1174,8 +1174,6 @@
     <string name="settings_launcher_background_video_volume_title">影片背景音量</string>
     <string name="settings_launcher_background_video_volume_summary">當背景內容為影片時，可以透過此選項調整音量</string>
     <string name="settings_launcher_background_blur_summary">調整背景的模糊效果，此選項較為耗費效能</string>
-    <string name="settings_launcher_festivals_effects_title">持續型節日彩蛋效果</string>
-    <string name="settings_launcher_festivals_effects_summary">在特定時間期間顯示持續型彩蛋效果</string>
     <string name="just_now">現在</string>
     <string name="minutes_ago">%d 分鐘前</string>
     <string name="hours_ago">%d 小時前</string>
@@ -1402,9 +1400,6 @@
     <string name="vibrate_kind_double_click">雙擊</string>
     <string name="vibrate_kind_heavy_click">重擊</string>
     <string name="vibrate_kind_tick">滴答</string>
-    <string name="festivals_new_year">新年快樂！</string>
-    <string name="festivals_april_fools">愚人節快樂！</string>
-    <string name="festivals_christmas">聖誕節快樂！</string>
     <string name="fm_archive">壓縮</string>
     <string name="fm_batch_actions">批次操作（%d 項）</string>
     <string name="fm_calculating">計算中…</string>
@@ -1597,8 +1592,6 @@
     <string name="guide_joystick_events_events_text1">可觸發的事件與普通按鈕一致，自由度很高</string>
     <string name="guide_joystick_events_events_text2">若只想用於控制遊戲，編輯「按鍵」分區的實際鍵值綁定即可</string>
     <string name="control_editor_menu_new_widget_joystick">新增搖桿</string>
-    <string name="festivals_halloween">萬聖節快樂！</string>
-    <string name="festivals_valentines">情人節快樂！</string>
     <string name="note_weaver_help_text1">Note Weaver 是一個 NBS 音樂播放器，可以識別 .nbs 工程檔案，再重複使用啟動器內安裝的遊戲資源取得音源，將其作為歌曲進行播放。</string>
     <string name="note_weaver_help_text2">你可以匯入自己製作的，或是他人分享的 .nbs 工程檔案，Note Weaver 會自動識別並列出在側邊欄，你可以隨時播放它們。</string>
     <string name="note_weaver_help_text3">部分 .nbs 工程支援曲內循環，因此 Note Weaver 有四種不同的播放模式。曲內循環模式僅在工程支援時生效。</string>

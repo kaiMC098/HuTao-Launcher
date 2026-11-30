@@ -59,6 +59,9 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -84,6 +87,8 @@ private const val ACCEPTED_AGREEMENT_VERSION_KEY = "acceptedAgreementVersion"
 @AndroidEntryPoint
 class SplashActivity : BaseAppCompatActivity() {
     private val unpackItems: MutableList<InstallableItem> = ArrayList()
+    @Volatile
+    private var unpackInitialized = false
     private val finishedTaskCount = AtomicInteger(0)
     private var unpackJob: Job? = null
 
@@ -131,8 +136,6 @@ class SplashActivity : BaseAppCompatActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        initUnpackItems()
-
         setContent {
             HuTaoLauncherTheme {
                 Surface(
@@ -166,6 +169,7 @@ class SplashActivity : BaseAppCompatActivity() {
             }
 
             withContext(Dispatchers.IO) {
+                initUnpackItems()
                 checkAllTask()
                 val agreement = loadAvailableAgreement()
                 _availableAgreement.update { agreement }
@@ -235,45 +239,20 @@ class SplashActivity : BaseAppCompatActivity() {
             )
         )
         unpackItems.sort()
+        unpackInitialized = true
     }
 
-    private suspend fun checkAllTask() {
-        //检查应用 assets 目录
-        listAssetsPath("runtimes").forEach { filePath ->
-            Logger.info(TAG, "The launcher contains the runtime environment: $filePath")
-        }
-
-        unpackItems.forEach { item ->
-            val state = item.task.checkState()
-            item.updateState(state)
-            if (state == InstallableItem.State.FINISHED) {
-                finishedTaskCount.incrementAndGet()
-            }
-        }
-    }
-
-    private fun listAssetsPath(root: String): List<String> {
-        return buildList {
-            val rootFiles = runCatching {
-                assets.list(root)?.takeIf { it.isNotEmpty() }
-            }.getOrNull()
-            if (rootFiles != null) {
-                rootFiles.forEach { child ->
-                    val childPath = "$root/$child"
-                    val childFiles = runCatching {
-                        assets.list(childPath)?.takeIf { it.isNotEmpty() }
-                    }.getOrNull()
-
-                    if (childFiles != null) {
-                        addAll(listAssetsPath(childPath))
-                    } else {
-                        add(childPath)
-                    }
+    private suspend fun checkAllTask() = coroutineScope {
+        finishedTaskCount.set(0)
+        unpackItems.map { item ->
+            async(Dispatchers.IO) {
+                val state = item.task.checkState()
+                item.updateState(state)
+                if (state == InstallableItem.State.FINISHED) {
+                    finishedTaskCount.incrementAndGet()
                 }
-            } else {
-                add(root)
             }
-        }
+        }.awaitAll()
     }
 
     private fun startAllTask() {
@@ -422,6 +401,6 @@ class SplashActivity : BaseAppCompatActivity() {
     }
 
     private fun areAllTasksFinished(): Boolean {
-        return finishedTaskCount.get() >= unpackItems.size
+        return unpackInitialized && finishedTaskCount.get() >= unpackItems.size
     }
 }

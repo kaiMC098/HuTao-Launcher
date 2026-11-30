@@ -169,6 +169,8 @@ fun PetModelView(
     LaunchedEffect(petController, animation, animationSpeed) {
         if (animation != null) {
             petController.playAnimation(animation, animationSpeed)
+        } else {
+            petController.stopAnimation()
         }
     }
     LaunchedEffect(petController, yaw) {

@@ -69,11 +69,6 @@ object LauncherSettings : SettingsRegistry() {
     val launcherFullScreen = boolSetting("launcherFullScreen", true)
 
     /**
-     * 持续型节日彩蛋效果
-     */
-    val launcherFestivalEffects = boolSetting("launcherFestivalEffects", true)
-
-    /**
      * 是否在主界面显示版本提示卡片
      */
     val launcherShowNoticeCard = boolSetting("launcherShowNoticeCard", true)

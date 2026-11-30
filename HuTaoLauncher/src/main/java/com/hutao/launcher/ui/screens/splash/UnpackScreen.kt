@@ -174,7 +174,10 @@ private fun UnpackTaskList(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
             state = scrollState,
         ) {
-            items(items) { item ->
+            items(
+                items = items,
+                key = { it.name }
+            ) { item ->
                 TaskItem(
                     item = item,
                     modifier = Modifier.padding(vertical = 6.dp)
