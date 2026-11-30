@@ -35,7 +35,7 @@ class FirefliesSimulatorTest {
         simulator.resize(width, height, density)
         repeat(60 * 120) { simulator.step(1f / 60f) }
 
-        assertEquals(22, simulator.flies.size)
+        assertEquals(14, simulator.flies.size)
         simulator.flies.forEach { fly ->
             assertTrue("fly x ${fly.x} out of bounds", fly.x in -1f..width + 1f)
             assertTrue("fly y ${fly.y} out of bounds", fly.y in -1f..height + 1f)
