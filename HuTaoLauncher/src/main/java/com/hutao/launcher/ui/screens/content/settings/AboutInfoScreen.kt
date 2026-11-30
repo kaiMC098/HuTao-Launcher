@@ -64,6 +64,7 @@ import com.hutao.launcher.BuildKeys
 import com.hutao.launcher.R
 import com.hutao.launcher.game.plugin.ApkPlugin
 import com.hutao.launcher.game.plugin.PluginLoader
+import com.hutao.launcher.game.plugin.appCacheIcon
 import com.hutao.launcher.library.LibraryInfo
 import com.hutao.launcher.library.libraryData
 import com.hutao.launcher.path.URL_PROJECT
