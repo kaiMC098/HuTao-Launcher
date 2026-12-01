@@ -102,7 +102,6 @@ import com.hutao.launcher.utils.logging.Logger
 import com.hutao.launcher.utils.string.getMessageOrToString
 import com.hutao.launcher.utils.string.isNotEmptyOrBlank
 import com.hutao.launcher.viewmodel.ErrorViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 
 private const val TAG = "VersionsManageElements"
@@ -974,10 +973,10 @@ fun VersionIconImage(
         }
     }
 
-    when (model) {
+    when (val currentModel = model) {
         is Painter -> {
             Image(
-                painter = model,
+                painter = currentModel,
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 modifier = modifier
@@ -985,7 +984,7 @@ fun VersionIconImage(
         }
         else -> {
             AsyncImage(
-                model = model,
+                model = currentModel,
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 modifier = modifier
