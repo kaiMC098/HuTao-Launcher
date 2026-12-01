@@ -260,16 +260,16 @@ private fun CardSlot(
     contentDirection: LayoutDirection
 ) {
     val rectProvider: () -> Rect = { state.renderRectOf(card) }
-    val sizeProvider: () -> IntSize = remember(card.id, state) {
-        val sizeState = derivedStateOf {
+    val sizeState = remember(card.id, state) {
+        derivedStateOf {
             val rect = state.renderRectOf(card)
             IntSize(
                 width = rect.width.roundToInt().coerceAtLeast(1),
                 height = rect.height.roundToInt().coerceAtLeast(1)
             )
         }
-        { sizeState.value }
     }
+    val sizeProvider: () -> IntSize = remember(sizeState) { { sizeState.value } }
     val interaction = state.interactionOf(card.id)
     val zIndex = when {
         state.isSessionCard(card.id) -> 3f

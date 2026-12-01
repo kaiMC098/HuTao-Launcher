@@ -544,10 +544,10 @@ private fun PetModelContent(
     LaunchedEffect(account, refreshWardrobe, isVisible) {
         if (!isVisible && skinStamp != Long.MIN_VALUE) return@LaunchedEffect
         val loadedSkin = withContext(Dispatchers.IO) {
-            val file = account?.getSkinFile()
-            val stamp = if (file != null && file.exists()) file.lastModified() else -1L
+            val file = account?.getSkinFile()?.takeIf { it.exists() }
+            val stamp = file?.lastModified() ?: -1L
             if (stamp == skinStamp) null
-            else stamp to if (stamp >= 0L) file!!.inputStream().use { it.readBytes() } else null
+            else stamp to file?.inputStream()?.use { it.readBytes() }
         }
         if (loadedSkin != null) {
             skinStamp = loadedSkin.first
@@ -555,10 +555,10 @@ private fun PetModelContent(
         }
 
         val loadedCape = withContext(Dispatchers.IO) {
-            val file = account?.getCapeFile()
-            val stamp = if (file != null && file.exists()) file.lastModified() else -1L
+            val file = account?.getCapeFile()?.takeIf { it.exists() }
+            val stamp = file?.lastModified() ?: -1L
             if (stamp == capeStamp) null
-            else stamp to if (stamp >= 0L) file!!.inputStream().use { it.readBytes() } else null
+            else stamp to file?.inputStream()?.use { it.readBytes() }
         }
         if (loadedCape != null) {
             capeStamp = loadedCape.first
