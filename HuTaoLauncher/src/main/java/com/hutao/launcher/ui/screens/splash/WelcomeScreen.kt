@@ -250,23 +250,27 @@ private fun WelcomeTerminal(
 ) {
     var welcomeText by remember { mutableStateOf("") }
     var welcomeFinished by remember { mutableStateOf(false) }
-    val cursorTransition = rememberInfiniteTransition(label = "WelcomeCursor")
-    // 终端指针循环动画
-    val cursorAlpha by cursorTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = keyframes {
-                durationMillis = 1000
-                1f at 0
-                1f at 499
-                0f at 500
-                0f at 999
-            },
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "WelcomeCursorAlpha"
-    )
+    val perfMode = com.hutao.launcher.setting.LauncherSettings.launcherPerformanceMode.state
+    val cursorAlpha = if (isVisible && !perfMode) {
+        val cursorTransition = rememberInfiniteTransition(label = "WelcomeCursor")
+        cursorTransition.animateFloat(
+            initialValue = 1f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = keyframes {
+                    durationMillis = 1000
+                    1f at 0
+                    1f at 499
+                    0f at 500
+                    0f at 999
+                },
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "WelcomeCursorAlpha"
+        ).value
+    } else {
+        1f
+    }
 
     // 控制WELCOME标题的打字动画
     LaunchedEffect(Unit) {

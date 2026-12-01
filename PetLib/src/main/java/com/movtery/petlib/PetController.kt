@@ -42,9 +42,14 @@ private const val TAG = "PetLib"
 private const val SURFACE_FAILURE_LIMIT = 10
 
 /**
- * 帧间隔下限（25fps，保持预览顺滑同时显著降低 CPU/UI 抢占与发热）
+ * 帧间隔下限（~25fps 目标刷新率：通过 38ms 延迟调度 Choreographer + 32ms 安全下限，
+ * 避免 120Hz 屏幕下每帧唤醒主线程 Looper 导致 CPU/发热与抖动）
  */
-private const val MIN_FRAME_INTERVAL_NANOS = 1_000_000_000L / 25L
+private const val MIN_FRAME_INTERVAL_NANOS = 32_000_000L
+private const val MIN_FRAME_INTERVAL_MS = 38L
+
+/** 静态姿态与单次交互收敛窗口：1.6 秒后自动停止 Choreographer 帧循环，静止时不占 CPU */
+private const val ACTIVE_SETTLE_WINDOW_NANOS = 1_600_000_000L
 
 /** 归一化到 (-π, π]，供最短路径回正 */
 private fun wrapPi(angle: Float): Float {
@@ -214,6 +219,50 @@ class PetController(
         post { PetLibNative.nativeSetHeadRange(ptr, x, y) }
     }
 
+    @Volatile
+    private var paused = false
+
+    @Volatile
+    private var loopingAnimation = false
+
+    @Volatile
+    private var activeUntilNanos = System.nanoTime() + ACTIVE_SETTLE_WINDOW_NANOS
+
+    /**
+     * 控制 3D 预览渲染循环是否暂停（例如页面切出当前标签页时立即停帧，避免后台空转）
+     */
+    fun setPaused(paused: Boolean) {
+        if (this.paused == paused) return
+        this.paused = paused
+        if (paused) {
+            stopFrameLoop()
+        } else {
+            markActive(ACTIVE_SETTLE_WINDOW_NANOS)
+        }
+    }
+
+    /**
+     * 延长活跃渲染窗口并在表面可用且未暂停时唤醒帧循环（用于外观/参数变更后刷新静帧）
+     */
+    fun requestActiveFrames(durationMs: Long = 1600L) {
+        markActive(durationMs.coerceAtLeast(100L) * 1_000_000L)
+    }
+
+    private fun markActive(windowNanos: Long = ACTIVE_SETTLE_WINDOW_NANOS) {
+        val target = System.nanoTime() + windowNanos
+        if (target > activeUntilNanos) {
+            activeUntilNanos = target
+        }
+        if (!paused && !released && surfaceRef.get() != null) {
+            startFrameLoop()
+        }
+    }
+
+    private fun shouldKeepFrameLoopRunning(): Boolean {
+        if (released || paused || surfaceRef.get() == null) return false
+        return loopingAnimation || System.nanoTime() <= activeUntilNanos
+    }
+
     /** 设置压扁动画深度百分比 */
     fun setSquashDepth(@FloatRange(.0, 30.0) depth: Float) {
         post { PetLibNative.nativeSetSquashDepth(ptr, depth) }
@@ -230,12 +279,14 @@ class PetController(
                 PetLibNative.nativeSetGaze(ptr, target.first, target.second, true)
             }
         }
+        markActive()
     }
 
     /** 整体偏航目标角（弧度） */
     fun setModelYaw(yaw: Float) {
         yawTarget = yaw
         post { PetLibNative.nativeSetYaw(ptr, yaw) }
+        markActive()
     }
 
     /**
@@ -246,6 +297,7 @@ class PetController(
         val next = yawTarget + delta
         yawTarget = next
         post { PetLibNative.nativeSetYaw(ptr, next) }
+        markActive()
     }
 
     /** 回正：从当前姿态以最短路径转回默认偏航角 */
@@ -256,6 +308,7 @@ class PetController(
             yawTarget = next
             PetLibNative.nativeSetYaw(ptr, next)
         }
+        markActive()
     }
 
     /** 查询当前偏航角 */
@@ -270,12 +323,16 @@ class PetController(
      * @param headFollow 播放期间头部是否追随注视输入
      */
     fun playAnimation(animation: PetAnimation, speed: Float = 1f, headFollow: Boolean = true) {
+        loopingAnimation = true
         post { PetLibNative.nativePlayAnimation(ptr, animation.id, speed, headFollow) }
+        markActive()
     }
 
     /** 停止动画 */
     fun stopAnimation() {
+        loopingAnimation = false
         post { PetLibNative.nativeStopAnimation(ptr) }
+        markActive(450_000_000L)
     }
 
     /**
@@ -284,6 +341,7 @@ class PetController(
      */
     fun squashTap(now: Float) {
         post { PetLibNative.nativeSquashTap(ptr, now) }
+        markActive()
     }
 
     /**
@@ -292,6 +350,7 @@ class PetController(
      */
     fun playSwing(now: Float) {
         post { PetLibNative.nativePlaySwing(ptr, now) }
+        markActive()
     }
 
     /**
@@ -299,6 +358,7 @@ class PetController(
      */
     fun playInteract() {
         post { PetLibNative.nativePlayInteract(ptr) }
+        markActive()
     }
 
     /**
@@ -321,7 +381,7 @@ class PetController(
             // 视图附着、surface 创建与尺寸变化回调会接连触发，
             // 同一 surface 的重复附着不再重复登记
             if (attachedSurface === surface && surfaceRef.get() != null) {
-                startFrameLoop()
+                markActive(ACTIVE_SETTLE_WINDOW_NANOS)
                 return@post
             }
             // surface 由宿主视图持有，这里只借用，不负责释放
@@ -329,13 +389,14 @@ class PetController(
             attachedSurface = surface
             surfaceFailures = 0
             lastRenderNanos = 0L
-            startFrameLoop()
+            markActive(ACTIVE_SETTLE_WINDOW_NANOS)
         }
     }
 
     internal fun updateSurfaceSize(width: Int, height: Int) {
         widthHint.set(width)
         heightHint.set(height)
+        markActive(500_000_000L)
     }
 
     internal fun detachSurface() {
@@ -375,12 +436,17 @@ class PetController(
     }
 
     private fun startFrameLoop() {
+        if (paused || released) return
         mainHandler.post {
-            if (frameCallback != null || released) return@post
+            if (frameCallback != null || released || paused) return@post
             val choreographer = Choreographer.getInstance()
             val callback = object : Choreographer.FrameCallback {
                 override fun doFrame(nanos: Long) {
                     if (frameCallback !== this || released) return
+                    if (!shouldKeepFrameLoopRunning()) {
+                        frameCallback = null
+                        return
+                    }
                     if (frameInFlight.compareAndSet(false, true)) {
                         handler.post {
                             try {
@@ -390,7 +456,7 @@ class PetController(
                             }
                         }
                     }
-                    choreographer.postFrameCallback(this)
+                    choreographer.postFrameCallbackDelayed(this, MIN_FRAME_INTERVAL_MS)
                 }
             }
             frameCallback = callback

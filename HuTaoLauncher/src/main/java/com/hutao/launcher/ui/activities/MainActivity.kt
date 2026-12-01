@@ -542,10 +542,11 @@ class MainActivity : BaseAppCompatActivity() {
                 checkUpdate()
             }
         }
-        // 重载渲染器
-        Renderers.init(true)
-        // 重载插件
-        PluginLoader.loadAllPlugins(this, true)
+        // 异步重载渲染器与插件，避免阻塞主线程
+        lifecycleScope.launch(Dispatchers.IO) {
+            Renderers.init(true)
+            PluginLoader.loadAllPlugins(this@MainActivity, true)
+        }
     }
 
     override fun onDestroy() {

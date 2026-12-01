@@ -27,16 +27,21 @@ import com.hutao.launcher.game.renderer.renderers.PanfrostRenderer
 import com.hutao.launcher.game.renderer.renderers.VirGLRenderer
 import com.hutao.launcher.utils.logging.Logger
 
+import java.util.concurrent.CopyOnWriteArrayList
+
 private const val TAG = "Renderers"
 
 /**
  * 启动器所有渲染器总管理者，启动器内置的渲染器与渲染器插件加载的渲染器，都会加载到这里
  */
 object Renderers {
-    private val renderers: MutableList<RendererInterface> = mutableListOf()
+    private val renderers: CopyOnWriteArrayList<RendererInterface> = CopyOnWriteArrayList()
+    @Volatile
     private var currentRenderer: RendererInterface? = null
+    @Volatile
     private var isInitialized: Boolean = false
 
+    @Synchronized
     fun init(
         reset: Boolean = false
     ) {
@@ -62,7 +67,7 @@ object Renderers {
     /**
      * 获取当前的渲染器列表
      */
-    fun getRenderers(): List<RendererInterface> = renderers
+    fun getRenderers(): List<RendererInterface> = renderers.toList()
 
     /**
      * 获取全部渲染器的旧配置命名空间到当前唯一标识的映射，用于配置迁移
@@ -76,6 +81,7 @@ object Renderers {
     /**
      * 加入一些渲染器
      */
+    @Synchronized
     fun addRenderers(vararg renderers: RendererInterface) {
         renderers.forEach { renderer ->
             addRenderer(renderer)
@@ -85,6 +91,7 @@ object Renderers {
     /**
      * 加入单个渲染器
      */
+    @Synchronized
     fun addRenderer(renderer: RendererInterface): Boolean {
         return if (renderers.any { it.getUniqueIdentifier() == renderer.getUniqueIdentifier() }) {
             Logger.warning(TAG, "The unique identifier of this renderer (${renderer.getRendererName()} - ${renderer.getUniqueIdentifier()}) conflicts with an already loaded renderer. " +

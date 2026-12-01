@@ -42,8 +42,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -494,7 +497,14 @@ private fun HuTaoOverviewAndTelemetryCard(
 ) {
     val context = LocalContext.current
     var refreshKey by remember { mutableIntStateOf(0) }
-    val telemetry = remember(refreshKey) { SystemDiagnosticsHelper.collect(context) }
+    val telemetry by produceState<com.hutao.launcher.rust.SystemTelemetry?>(
+        initialValue = null,
+        refreshKey
+    ) {
+        value = withContext(Dispatchers.IO) {
+            SystemDiagnosticsHelper.collect(context)
+        }
+    }
 
     ChunkLayout(
         modifier = modifier,
@@ -585,17 +595,18 @@ private fun HuTaoOverviewAndTelemetryCard(
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
+                        val rustReady = telemetry?.rustEngineReady == true
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Surface(
-                                color = if (telemetry.rustEngineReady) {
+                                color = if (rustReady) {
                                     MaterialTheme.colorScheme.tertiaryContainer
                                 } else {
                                     MaterialTheme.colorScheme.errorContainer
                                 },
-                                contentColor = if (telemetry.rustEngineReady) {
+                                contentColor = if (rustReady) {
                                     MaterialTheme.colorScheme.onTertiaryContainer
                                 } else {
                                     MaterialTheme.colorScheme.onErrorContainer
@@ -605,7 +616,7 @@ private fun HuTaoOverviewAndTelemetryCard(
                                 Text(
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                     text = stringResource(
-                                        if (telemetry.rustEngineReady) R.string.about_hutao_rust_active
+                                        if (rustReady) R.string.about_hutao_rust_active
                                         else R.string.about_hutao_rust_fallback
                                     ),
                                     style = MaterialTheme.typography.labelSmall
@@ -624,26 +635,28 @@ private fun HuTaoOverviewAndTelemetryCard(
                         }
                     }
 
-                    TelemetryLine(
-                        label = stringResource(R.string.about_hutao_soc_label),
-                        value = "${SystemDiagnosticsHelper.formatVendorLabel(telemetry.socVendor)} · ${SystemDiagnosticsHelper.formatGpuLabel(telemetry.gpuFamily)} (${telemetry.socModel})"
-                    )
-                    TelemetryLine(
-                        label = stringResource(R.string.about_hutao_cpu_label),
-                        value = "${telemetry.cpuCores} cores (${telemetry.abi}) · Big-Core ≥ ${telemetry.bigCoreThresholdPct}%"
-                    )
-                    TelemetryLine(
-                        label = stringResource(R.string.about_hutao_renderer_label),
-                        value = if (telemetry.turnipRecommended) {
-                            "${telemetry.recommendedRenderer} (Turnip recommended)"
-                        } else {
-                            telemetry.recommendedRenderer
-                        }
-                    )
-                    TelemetryLine(
-                        label = stringResource(R.string.about_hutao_memory_label),
-                        value = "${telemetry.ramAvailableMb} / ${telemetry.ramTotalMb} MB · Android ${telemetry.androidVersion} (API ${telemetry.apiLevel})"
-                    )
+                    telemetry?.let { info ->
+                        TelemetryLine(
+                            label = stringResource(R.string.about_hutao_soc_label),
+                            value = "${SystemDiagnosticsHelper.formatVendorLabel(info.socVendor)} · ${SystemDiagnosticsHelper.formatGpuLabel(info.gpuFamily)} (${info.socModel})"
+                        )
+                        TelemetryLine(
+                            label = stringResource(R.string.about_hutao_cpu_label),
+                            value = "${info.cpuCores} cores (${info.abi}) · Big-Core ≥ ${info.bigCoreThresholdPct}%"
+                        )
+                        TelemetryLine(
+                            label = stringResource(R.string.about_hutao_renderer_label),
+                            value = if (info.turnipRecommended) {
+                                "${info.recommendedRenderer} (Turnip recommended)"
+                            } else {
+                                info.recommendedRenderer
+                            }
+                        )
+                        TelemetryLine(
+                            label = stringResource(R.string.about_hutao_memory_label),
+                            value = "${info.ramAvailableMb} / ${info.ramTotalMb} MB · Android ${info.androidVersion} (API ${info.apiLevel})"
+                        )
+                    }
                 }
             }
         }

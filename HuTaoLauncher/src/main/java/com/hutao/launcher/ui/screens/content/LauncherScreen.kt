@@ -24,9 +24,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,9 +45,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -165,9 +166,13 @@ fun LauncherScreen(
                 }
         ) {
             val parentWidthPx = constraints.maxWidth.toFloat()
-            dragState.parentWidthPx = parentWidthPx
-            dragState.outerPaddingPx = with(LocalDensity.current) { ActionMenuOuterPadding.toPx() }
-            dragState.menuSpanPx = parentWidthPx * (ActionMenuWeight / (ActionMenuWeight + ContentWeight))
+            val outerPaddingPx = with(LocalDensity.current) { ActionMenuOuterPadding.toPx() }
+            val menuSpanPx = parentWidthPx * (ActionMenuWeight / (ActionMenuWeight + ContentWeight))
+            SideEffect {
+                dragState.parentWidthPx = parentWidthPx
+                dragState.outerPaddingPx = outerPaddingPx
+                dragState.menuSpanPx = menuSpanPx
+            }
 
             //拖拽期间以预览侧为准
             val effectiveSide = dragState.previewSide ?: dockedSide
@@ -176,20 +181,33 @@ fun LauncherScreen(
             val cardWidth = maxWidth * (ActionMenuWeight / (ActionMenuWeight + ContentWeight)) - ActionMenuOuterPadding
             val cardHeight = maxHeight - ActionMenuOuterPadding * 2
 
-            val toAccountManageScreen: () -> Unit = {
-                backStackViewModel.mainScreen.navigateTo(
-                    screenKey = NormalNavKey.AccountManager(FirstLoginMenu.NONE)
-                )
+            val toAccountManageScreen: () -> Unit = remember(backStackViewModel) {
+                {
+                    backStackViewModel.mainScreen.navigateTo(
+                        screenKey = NormalNavKey.AccountManager(FirstLoginMenu.NONE)
+                    )
+                }
             }
-            val toVersionManageScreen: () -> Unit = {
-                backStackViewModel.mainScreen.removeAndNavigateTo(
-                    remove = NestedNavKey.VersionSettings::class,
-                    screenKey = NormalNavKey.VersionsManager
-                )
+            val toVersionManageScreen: () -> Unit = remember(backStackViewModel) {
+                {
+                    backStackViewModel.mainScreen.removeAndNavigateTo(
+                        remove = NestedNavKey.VersionSettings::class,
+                        screenKey = NormalNavKey.VersionsManager
+                    )
+                }
             }
-            val toVersionSettingsScreen: () -> Unit = {
-                VersionsManager.currentVersion.value?.let { version ->
-                    navigateToVersions(version)
+            val toVersionSettingsScreen: () -> Unit = remember(navigateToVersions) {
+                {
+                    VersionsManager.currentVersion.value?.let { version ->
+                        navigateToVersions(version)
+                    }
+                }
+            }
+            val uriHandler = remember(onOpenLink) {
+                object : UriHandler {
+                    override fun openUri(uri: String) {
+                        onOpenLink(uri)
+                    }
                 }
             }
 
@@ -201,11 +219,7 @@ fun LauncherScreen(
                 }
 
                 CompositionLocalProvider(
-                    LocalUriHandler provides object : UriHandler {
-                        override fun openUri(uri: String) {
-                            onOpenLink(uri)
-                        }
-                    }
+                    LocalUriHandler provides uriHandler
                 ) {
                     ContentMenu(
                         modifier = Modifier
@@ -419,17 +433,16 @@ private fun VersionsContent(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier.height(IntrinsicSize.Max),
+        modifier = modifier.defaultMinSize(minHeight = 60.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         var showList by remember { mutableStateOf(false) }
-        var versionManagerRow by remember { mutableStateOf<LayoutCoordinates?>(null) }
+        val versionManagerAnchor = remember { arrayOfNulls<LayoutCoordinates>(1) }
 
         if (version == null) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .fillMaxHeight()
                     .clickable(onClick = toVersionManageScreen)
                     .padding(all = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -456,7 +469,7 @@ private fun VersionsContent(
                 VersionListMenu(
                     show = showList,
                     versions = versions,
-                    menuAnchor = versionManagerRow,
+                    menuAnchor = if (showList) versionManagerAnchor[0] else null,
                     version = version,
                     onLaunchGame = onLaunchGame,
                     onDismissRequest = { showList = false },
@@ -466,14 +479,13 @@ private fun VersionsContent(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
                         .versionLayout(
                             swapToVersionManage = toVersionManageScreen,
                             requestOpenVersionList = { showList = versions.isNotEmpty() }
                         )
-                        .padding(horizontal = 8.dp, vertical = 12.dp)
+                        .padding(horizontal = 8.dp, vertical = 10.dp)
                         .onGloballyPositioned { coordinates ->
-                            versionManagerRow = coordinates
+                            versionManagerAnchor[0] = coordinates
                         }
                 ) {
                     MarqueeText(
@@ -524,18 +536,33 @@ private fun PetModelContent(
     }
 
     val armModel = account?.skinModelType?.toArmModel()
-    val skinStamp = account?.getSkinFile()?.lastModified()
-    val capeStamp = account?.getCapeFile()?.lastModified()
-    val skinBytes by produceState<ByteArray?>(null, account, refreshWardrobe, skinStamp) {
-        value = withContext(Dispatchers.IO) {
-            account?.getSkinFile()?.takeIf { it.exists() }
-                ?.inputStream()?.use { it.readBytes() }
+    var skinBytes by remember(account) { mutableStateOf<ByteArray?>(null) }
+    var skinStamp by remember(account) { mutableLongStateOf(Long.MIN_VALUE) }
+    var capeBytes by remember(account) { mutableStateOf<ByteArray?>(null) }
+    var capeStamp by remember(account) { mutableLongStateOf(Long.MIN_VALUE) }
+
+    LaunchedEffect(account, refreshWardrobe, isVisible) {
+        if (!isVisible && skinStamp != Long.MIN_VALUE) return@LaunchedEffect
+        val loadedSkin = withContext(Dispatchers.IO) {
+            val file = account?.getSkinFile()
+            val stamp = if (file != null && file.exists()) file.lastModified() else -1L
+            if (stamp == skinStamp) null
+            else stamp to if (stamp >= 0L) file!!.inputStream().use { it.readBytes() } else null
         }
-    }
-    val capeBytes by produceState<ByteArray?>(null, account, refreshWardrobe, capeStamp) {
-        value = withContext(Dispatchers.IO) {
-            account?.getCapeFile()?.takeIf { it.exists() }
-                ?.inputStream()?.use { it.readBytes() }
+        if (loadedSkin != null) {
+            skinStamp = loadedSkin.first
+            skinBytes = loadedSkin.second
+        }
+
+        val loadedCape = withContext(Dispatchers.IO) {
+            val file = account?.getCapeFile()
+            val stamp = if (file != null && file.exists()) file.lastModified() else -1L
+            if (stamp == capeStamp) null
+            else stamp to if (stamp >= 0L) file!!.inputStream().use { it.readBytes() } else null
+        }
+        if (loadedCape != null) {
+            capeStamp = loadedCape.first
+            capeBytes = loadedCape.second
         }
     }
 
@@ -550,7 +577,8 @@ private fun PetModelContent(
         animation = if (perfMode || !isVisible) null else PetAnimation.Idle,
         tapReaction = PetTapReaction.Interact,
         dragYaw = false,
-        gazeEnabled = isVisible && !perfMode
+        gazeEnabled = isVisible && !perfMode,
+        isActive = isVisible
     )
 }
 
@@ -625,7 +653,7 @@ private fun ActionMenuContent(
 
             Row(
                 modifier = Modifier
-                    .height(IntrinsicSize.Min)
+                    .height(60.dp)
                     .fillMaxWidth()
                     .guideNode(
                         key = GuideKeys.Main.Step.VersionList,

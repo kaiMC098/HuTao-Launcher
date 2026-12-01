@@ -92,17 +92,24 @@ private fun rememberAnimatedContext(
         index = index,
         extraDelayMillis = extraDelayMillis
     )
-    val alphaProgress = swapAnimateAlphaProgressAsState(
-        isVisible = isVisible,
-        index = index,
-        extraDelayMillis = extraDelayMillis
-    )
-    val distanceScale = swapAnimateDistanceScaleAsState(
-        isVisible = isVisible,
-        index = index
-    )
-    return remember(progress, alphaProgress, distanceScale) {
-        AnimatedContext(progress, alphaProgress, distanceScale, defaultDirection)
+    val distanceScaleValue = if (isVisible) 1f else SwapTimeline.EXIT_DISTANCE_SCALE
+    val visibleState = rememberUpdatedState(isVisible)
+    val alphaState = remember(progress, visibleState) {
+        object : State<Float> {
+            override val value: Float
+                get() {
+                    val p = progress.value
+                    return if (visibleState.value) {
+                        (p * 1.35f).coerceIn(0f, 1f)
+                    } else {
+                        p.coerceIn(0f, 1f)
+                    }
+                }
+        }
+    }
+    val distanceScaleState = rememberUpdatedState(distanceScaleValue)
+    return remember(progress, alphaState, distanceScaleState, defaultDirection) {
+        AnimatedContext(progress, alphaState, distanceScaleState, defaultDirection)
     }
 }
 

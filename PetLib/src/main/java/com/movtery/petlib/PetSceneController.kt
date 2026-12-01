@@ -40,9 +40,10 @@ private const val TAG = "PetLib"
 private const val SURFACE_FAILURE_LIMIT = 10
 
 /**
- * 帧间隔下限
+ * 帧间隔下限（~30fps，使用 32ms Choreographer 延迟调度避免 120Hz 空转耗电）
  */
-private const val MIN_FRAME_INTERVAL_NANOS = 1_000_000_000L / 60L * 9L / 10L
+private const val MIN_FRAME_INTERVAL_NANOS = 26_000_000L
+private const val MIN_FRAME_INTERVAL_MS = 32L
 
 /** 场景相机投影模式 */
 sealed interface PetCameraMode {
@@ -506,7 +507,7 @@ class PetSceneController : AutoCloseable {
                             }
                         }
                     }
-                    choreographer.postFrameCallback(this)
+                    choreographer.postFrameCallbackDelayed(this, MIN_FRAME_INTERVAL_MS)
                 }
             }
             frameCallback = callback

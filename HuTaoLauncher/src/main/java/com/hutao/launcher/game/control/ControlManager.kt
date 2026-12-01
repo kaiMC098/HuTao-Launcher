@@ -92,8 +92,7 @@ object ControlManager {
         currentJob = scope.launch(Dispatchers.IO) {
             _isRefreshing.update { true }
 
-            _dataList.update { emptyList() }
-            PathManager.DIR_CONTROL_LAYOUTS.listFiles()?.mapNotNull { file ->
+            val loadedList = PathManager.DIR_CONTROL_LAYOUTS.listFiles()?.mapNotNull { file ->
                 if (!(file.isFile && file.exists() && file.extension.equals("json", true))) return@mapNotNull null
 
                 var isSupport = true
@@ -116,12 +115,12 @@ object ControlManager {
                     controlLayout = ObservableControlLayout(layout),
                     isSupport = isSupport
                 )
-            }?.let { list ->
-                _dataList.update {
-                    list.sortedBy {
-                        if (it.isSupport) it.controlLayout.info.name.default
-                        else it.file.name
-                    }
+            } ?: emptyList()
+
+            _dataList.update {
+                loadedList.sortedBy {
+                    if (it.isSupport) it.controlLayout.info.name.default
+                    else it.file.name
                 }
             }
             checkSettings()

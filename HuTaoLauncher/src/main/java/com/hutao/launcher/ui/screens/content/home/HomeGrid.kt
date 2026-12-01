@@ -77,7 +77,9 @@ import com.hutao.launcher.ui.screens.content.home.server.ServerCardSettingsHost
 import com.hutao.launcher.ui.screens.content.home.version.VersionCardManager
 import com.hutao.launcher.ui.theme.cardColor
 import com.hutao.launcher.ui.theme.onCardColor
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.sample
 
 /** 主页网格的卡片操作 */
 private sealed interface HomeCardOperation {
@@ -174,11 +176,12 @@ fun HomeGrid(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+    @OptIn(FlowPreview::class)
     LaunchedEffect(state) {
         snapshotFlow {
             val top = state.viewportTopPx
             val bottom = top + state.viewportHeightPx
-            if (!isVisibleState.value || !resumed || bottom <= 0f) {
+            if (!isVisibleState.value || !resumed || bottom <= 0f || state.cards.none { it.type.typeId == HomeCards.SERVER_CARD_TYPE_ID }) {
                 emptySet()
             } else {
                 state.cards.mapNotNullTo(mutableSetOf()) { card ->
@@ -187,7 +190,7 @@ fun HomeGrid(
                     if (rect.bottom >= top && rect.top <= bottom) card.id else null
                 }
             }
-        }.distinctUntilChanged().collect { ids ->
+        }.sample(120L).distinctUntilChanged().collect { ids ->
             ServerCardManager.onVisibleCardsChanged(ids)
         }
     }

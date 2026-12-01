@@ -21,6 +21,7 @@ import android.view.Window
 import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.core.animation.addListener
 import androidx.core.graphics.createBitmap
+import com.hutao.launcher.setting.LauncherSettings
 import kotlin.math.hypot
 
 fun Context.activeMaskView(
@@ -28,15 +29,20 @@ fun Context.activeMaskView(
     maskComplete: () -> Unit,
     maskAnimFinish: () -> Unit
 ) {
-    val windows=(this as Activity).window
+    if (LauncherSettings.launcherPerformanceMode.flow.value) {
+        maskComplete()
+        maskAnimFinish()
+        return
+    }
+    val windows = (this as Activity).window
     val rootView = windows.decorView.rootView as ViewGroup
-    captureView(rootView,windows) {
-        val bitmap = it
+    captureView(rootView, windows) { bitmap ->
         val maskView = MaskView(this, bitmap)
         rootView.addView(maskView)
         maskComplete()
         maskView.animActive(animTime) {
             rootView.removeView(maskView)
+            if (!bitmap.isRecycled) bitmap.recycle()
             maskAnimFinish()
         }
     }
@@ -52,6 +58,8 @@ private fun captureView(view: View, window: Window, bitmapCallback: (Bitmap)->Un
         {
             if (it == PixelCopy.SUCCESS) {
                 bitmapCallback.invoke(bitmap)
+            } else if (!bitmap.isRecycled) {
+                bitmap.recycle()
             }
         },
         Handler(Looper.getMainLooper())
@@ -64,16 +72,17 @@ private class MaskView(
     private var bitmap: Bitmap
 ) : View(context) {
     private var maskRadius = 0f
-    private val paint = Paint(ANTI_ALIAS_FLAG)
+    private val bitmapPaint = Paint()
+    private val clearPaint = Paint(ANTI_ALIAS_FLAG).apply {
+        xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+        maskFilter = BlurMaskFilter(60f, BlurMaskFilter.Blur.NORMAL)
+    }
 
-    @SuppressLint("DrawAllocation")
     override fun onDraw(canvas: Canvas) = with(canvas) {
+        if (bitmap.isRecycled) return@with
         val layer = saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
-        drawBitmap(bitmap, 0f, 0f, null)
-        paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
-        paint.maskFilter = BlurMaskFilter(60f, BlurMaskFilter.Blur.NORMAL)
-        drawCircle(0f, height.toFloat() / 2f, maskRadius, paint)
-        paint.xfermode = null
+        drawBitmap(bitmap, 0f, 0f, bitmapPaint)
+        drawCircle(0f, height.toFloat() / 2f, maskRadius, clearPaint)
         restoreToCount(layer)
     }
 

@@ -25,8 +25,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
@@ -130,6 +134,22 @@ internal fun calculatePetCameraDistance(width: Int, height: Int, safeAreaPx: Flo
  * 独立窗口中的预览与事件泵不同坐标系，应传 false
  * @param safeArea 人物四周预留的安全距离
  */
+private class InitialPetHolder(
+    val controller: PetController,
+    private val initialSkin: ByteArray?
+) {
+    private var initialConsumed = false
+
+    fun consumeIfInitial(skin: ByteArray?): Boolean {
+        if (!initialConsumed && skin === initialSkin) {
+            initialConsumed = true
+            return true
+        }
+        initialConsumed = true
+        return false
+    }
+}
+
 @Composable
 fun PetModelView(
     modifier: Modifier = Modifier,
@@ -146,60 +166,81 @@ fun PetModelView(
     tapReaction: PetTapReaction = PetTapReaction.Squash,
     dragYaw: Boolean = true,
     gazeEnabled: Boolean = true,
+    isActive: Boolean = true,
     safeArea: Dp = 8.dp,
 ) {
     val context = LocalContext.current
-    val petController = remember {
-        PetController.create(skin ?: context.loadDefaultSkin(arm), arm)
+    val latestSkin by rememberUpdatedState(skin)
+    val petState by produceState<InitialPetHolder?>(initialValue = null, context, arm) {
+        val createdWithSkin = latestSkin
+        value = withContext(Dispatchers.IO) {
+            PetController.create(createdWithSkin ?: context.loadDefaultSkin(arm), arm)?.let {
+                InitialPetHolder(controller = it, initialSkin = createdWithSkin)
+            }
+        }
     }
-    if (petController == null) {
+    val holder = petState
+    if (holder == null) {
         Box(modifier)
         return
     }
-    DisposableEffect(petController) {
-        onDispose { petController.close() }
+    val controller = holder.controller
+    DisposableEffect(controller) {
+        onDispose { controller.close() }
     }
 
-    LaunchedEffect(petController, skin, arm) {
-        petController.setSkinDefaultable(context, skin, arm)
+    LaunchedEffect(controller, isActive) {
+        controller.setPaused(!isActive)
     }
-    LaunchedEffect(petController, cape) {
-        petController.setCape(cape)
+    LaunchedEffect(holder, skin, arm) {
+        if (holder.consumeIfInitial(skin)) return@LaunchedEffect
+        val skinBytes = withContext(Dispatchers.IO) {
+            skin ?: context.loadDefaultSkin(arm)
+        }
+        controller.setSkin(skinBytes, arm)
+        controller.requestActiveFrames()
     }
-    LaunchedEffect(petController, animation, animationSpeed) {
+    LaunchedEffect(controller, cape) {
+        controller.setCape(cape)
+        controller.requestActiveFrames()
+    }
+    LaunchedEffect(controller, animation, animationSpeed) {
         if (animation != null) {
-            petController.playAnimation(animation, animationSpeed)
+            controller.playAnimation(animation, animationSpeed)
         } else {
-            petController.stopAnimation()
+            controller.stopAnimation()
         }
     }
-    LaunchedEffect(petController, yaw) {
-        petController.setModelYaw(yaw)
+    LaunchedEffect(controller, yaw) {
+        controller.setModelYaw(yaw)
     }
-    LaunchedEffect(petController, lightAzimuth, lightElevation, lightBrightness, lightSoftness, lightSoftness) {
-        petController.setLighting(lightAzimuth, lightElevation, lightBrightness, lightSoftness,)
+    LaunchedEffect(controller, lightAzimuth, lightElevation, lightBrightness, lightSoftness) {
+        controller.setLighting(lightAzimuth, lightElevation, lightBrightness, lightSoftness)
+        controller.requestActiveFrames()
     }
 
-    var previewBounds by remember { mutableStateOf<Rect?>(null) }
+    val previewBoundsRef = remember { arrayOfNulls<Rect>(1) }
     var previewSize by remember { mutableStateOf(IntSize.Zero) }
     val safeAreaPx = with(LocalDensity.current) { safeArea.toPx() }
-    LaunchedEffect(petController, previewSize, safeAreaPx) {
-        petController.setCameraDistance(
+    LaunchedEffect(controller, previewSize, safeAreaPx) {
+        controller.setCameraDistance(
             calculatePetCameraDistance(previewSize.width, previewSize.height, safeAreaPx)
         )
+        controller.requestActiveFrames(600L)
     }
-    DisposableEffect(petController, gazeEnabled) {
-        if (!gazeEnabled) {
+    DisposableEffect(controller, gazeEnabled, isActive) {
+        if (!gazeEnabled || !isActive) {
+            controller.setGaze(null)
             onDispose { }
         } else {
             val gazeTarget = object : PetGazeRouter.Target {
                 override fun onCursor(x: Float, y: Float) {
-                    val bounds = previewBounds ?: return
-                    petController.setGaze(Pair(x - bounds.left, y - bounds.top))
+                    val bounds = previewBoundsRef[0] ?: return
+                    controller.setGaze(Pair(x - bounds.left, y - bounds.top))
                 }
 
                 override fun onGazeExpired() {
-                    petController.setGaze(null)
+                    controller.setGaze(null)
                 }
             }
             PetGazeRouter.register(gazeTarget)
@@ -208,10 +249,13 @@ fun PetModelView(
     }
 
     PetPreview(
-        controller = petController,
+        controller = controller,
         modifier = modifier.onGloballyPositioned {
-            previewBounds = it.boundsInWindow()
-            previewSize = it.size
+            previewBoundsRef[0] = it.boundsInWindow()
+            val size = it.size
+            if (previewSize != size) {
+                previewSize = size
+            }
         },
         tapReaction = tapReaction,
         dragYaw = dragYaw

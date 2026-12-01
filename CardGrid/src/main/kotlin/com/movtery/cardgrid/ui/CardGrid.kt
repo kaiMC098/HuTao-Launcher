@@ -39,8 +39,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -66,6 +68,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -257,6 +260,16 @@ private fun CardSlot(
     contentDirection: LayoutDirection
 ) {
     val rectProvider: () -> Rect = { state.renderRectOf(card) }
+    val sizeProvider: () -> IntSize = remember(card.id, state) {
+        val sizeState = derivedStateOf {
+            val rect = state.renderRectOf(card)
+            IntSize(
+                width = rect.width.roundToInt().coerceAtLeast(1),
+                height = rect.height.roundToInt().coerceAtLeast(1)
+            )
+        }
+        { sizeState.value }
+    }
     val interaction = state.interactionOf(card.id)
     val zIndex = when {
         state.isSessionCard(card.id) -> 3f
@@ -267,7 +280,7 @@ private fun CardSlot(
 
     Box(
         modifier = Modifier
-            .cardBounds(rectProvider)
+            .cardBounds(rectProvider, sizeProvider)
             .zIndex(zIndex)
     ) {
         CardSurface(
@@ -364,10 +377,10 @@ private fun CardGridGlowEffect(state: CardGridState, modifier: Modifier = Modifi
         val startRow = floor((previewRect.top - fadePx) / cell).toInt().coerceAtLeast(0)
         val endRow = ceil((previewRect.bottom + fadePx) / cell).toInt()
 
-        // 线段到预览矩形的距离越远，透明度越低（smoothstep 衰减）
-        fun segmentAlpha(seg: Rect): Float {
-            val dx = maxOf(0f, previewRect.left - seg.right, seg.left - previewRect.right)
-            val dy = maxOf(0f, previewRect.top - seg.bottom, seg.top - previewRect.bottom)
+        // 线段到预览矩形的距离越远，透明度越低（smoothstep 衰减，避免循环内分配 Rect）
+        fun segmentAlpha(left: Float, top: Float, right: Float, bottom: Float): Float {
+            val dx = maxOf(0f, previewRect.left - right, left - previewRect.right)
+            val dy = maxOf(0f, previewRect.top - bottom, top - previewRect.bottom)
             val distance = sqrt(dx * dx + dy * dy)
             if (distance >= fadePx) return 0f
             val t = 1f - distance / fadePx
@@ -378,12 +391,14 @@ private fun CardGridGlowEffect(state: CardGridState, modifier: Modifier = Modifi
         for (row in startRow..endRow) {
             val y = row * cell
             for (col in startCol..endCol) {
-                val alpha = segmentAlpha(Rect(col * cell, y, (col + 1) * cell, y))
+                val x0 = col * cell
+                val x1 = x0 + cell
+                val alpha = segmentAlpha(x0, y, x1, y)
                 if (alpha > 0f) {
                     drawLine(
                         color = onSurface.copy(alpha = alpha),
-                        start = Offset(col * cell, y),
-                        end = Offset((col + 1) * cell, y),
+                        start = Offset(x0, y),
+                        end = Offset(x1, y),
                         strokeWidth = strokeWidth
                     )
                 }
@@ -392,12 +407,14 @@ private fun CardGridGlowEffect(state: CardGridState, modifier: Modifier = Modifi
         for (col in startCol..endCol) {
             val x = col * cell
             for (row in startRow..endRow) {
-                val alpha = segmentAlpha(Rect(x, row * cell, x, (row + 1) * cell))
+                val y0 = row * cell
+                val y1 = y0 + cell
+                val alpha = segmentAlpha(x, y0, x, y1)
                 if (alpha > 0f) {
                     drawLine(
                         color = onSurface.copy(alpha = alpha),
-                        start = Offset(x, row * cell),
-                        end = Offset(x, (row + 1) * cell),
+                        start = Offset(x, y0),
+                        end = Offset(x, y1),
                         strokeWidth = strokeWidth
                     )
                 }
@@ -459,16 +476,19 @@ private fun Modifier.selectionHandles(
     handleThickness: Dp = 5.dp,
 ): Modifier = then(SelectionHandlesElement(color, handleLength, handleThickness))
 
-/** 以网格坐标矩形定位并定尺寸的修饰符，矩形变化时触发重新测量 */
-private fun Modifier.cardBounds(rectProvider: () -> Rect): Modifier = this
+/** 以网格坐标矩形定位并定尺寸的修饰符，仅在尺寸变化时触发重新测量 */
+private fun Modifier.cardBounds(
+    rectProvider: () -> Rect,
+    sizeProvider: () -> IntSize
+): Modifier = this
     .absoluteOffset {
         val rect = rectProvider()
         IntOffset(rect.left.roundToInt(), rect.top.roundToInt())
     }
     .layout { measurable, constraints ->
-        val rect = rectProvider()
-        val width = rect.width.roundToInt().coerceAtLeast(1)
-        val height = rect.height.roundToInt().coerceAtLeast(1)
+        val size = sizeProvider()
+        val width = size.width
+        val height = size.height
         val placeable = measurable.measure(
             constraints.copy(
                 minWidth = width,

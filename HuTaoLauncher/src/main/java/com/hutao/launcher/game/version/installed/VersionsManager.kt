@@ -105,8 +105,6 @@ object VersionsManager {
                     Logger.debug(TAG, "Has attempted to save the current version: $trySetVersion")
                 }
 
-                _versions.update { emptyList() }
-
                 val newVersions = mutableListOf<Version>()
                 File(getVersionsHome(gameHome)).listFiles()?.forEach { versionFile ->
                     runCatching {

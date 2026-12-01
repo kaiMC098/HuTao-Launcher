@@ -38,11 +38,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -58,6 +61,7 @@ import com.hutao.launcher.BuildKeys
 import com.hutao.launcher.R
 import com.hutao.launcher.rust.BoostResult
 import com.hutao.launcher.rust.GraphicsPreset
+import com.hutao.launcher.rust.HardwareRecommendation
 import com.hutao.launcher.rust.HuTaoOptimizer
 import com.hutao.launcher.setting.LauncherSettings
 import com.hutao.launcher.ui.components.BackgroundCard
@@ -139,7 +143,12 @@ object HomeCards {
     private fun huTaoBoostCard() = SystemCard(id = "system_hutao_boost") {
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
-        var rec by remember { mutableStateOf(HuTaoOptimizer.getRecommendation(context)) }
+        var rec by remember { mutableStateOf<HardwareRecommendation?>(null) }
+        LaunchedEffect(Unit) {
+            rec = withContext(Dispatchers.IO) {
+                HuTaoOptimizer.getRecommendation(context)
+            }
+        }
         var boostResult by remember { mutableStateOf<BoostResult?>(null) }
         var presetApplied by remember { mutableStateOf(false) }
         var activeGraphicsPreset by remember { mutableStateOf<GraphicsPreset?>(null) }
@@ -147,8 +156,9 @@ object HomeCards {
         var isApplyingPreset by remember { mutableStateOf(false) }
         val perfMode = LauncherSettings.launcherPerformanceMode.state
 
-        val usedFraction = if (rec.ramTotalMb > 0L) {
-            ((rec.ramTotalMb - rec.ramAvailableMb).toFloat() / rec.ramTotalMb.toFloat()).coerceIn(0f, 1f)
+        val currentRec = rec
+        val usedFraction = if (currentRec != null && currentRec.ramTotalMb > 0L) {
+            ((currentRec.ramTotalMb - currentRec.ramAvailableMb).toFloat() / currentRec.ramTotalMb.toFloat()).coerceIn(0f, 1f)
         } else 0f
 
         BackgroundCard(
@@ -193,7 +203,11 @@ object HomeCards {
                 }
 
                 Text(
-                    text = "${rec.socLabel} · ${rec.gpuLabel} · ${stringResource(R.string.home_hutao_boost_renderer, rec.recommendedRendererName)}",
+                    text = if (currentRec != null) {
+                        "${currentRec.socLabel} · ${currentRec.gpuLabel} · ${stringResource(R.string.home_hutao_boost_renderer, currentRec.recommendedRendererName)}"
+                    } else {
+                        "SoC · GPU · ..."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.alpha(0.88f)
                 )
@@ -214,15 +228,15 @@ object HomeCards {
                     Text(
                         text = stringResource(
                             R.string.home_hutao_boost_ram_status,
-                            rec.ramAvailableMb,
-                            rec.ramTotalMb
+                            currentRec?.ramAvailableMb ?: 0L,
+                            currentRec?.ramTotalMb ?: 0L
                         ),
                         style = MaterialTheme.typography.labelMedium
                     )
                     Text(
                         text = stringResource(
                             R.string.home_hutao_boost_jvm_rec,
-                            rec.recommendedRamMb
+                            currentRec?.recommendedRamMb ?: 0
                         ),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
@@ -248,12 +262,12 @@ object HomeCards {
                     }
                 }
 
-                if (presetApplied) {
+                if (presetApplied && currentRec != null) {
                     Text(
                         text = stringResource(
                             R.string.home_hutao_boost_applied,
-                            rec.recommendedRamMb,
-                            rec.recommendedRendererName
+                            currentRec.recommendedRamMb,
+                            currentRec.recommendedRendererName
                         ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
@@ -264,7 +278,7 @@ object HomeCards {
                     val label = when (preset) {
                         GraphicsPreset.HD_QUALITY -> stringResource(R.string.home_hutao_boost_chip_hd)
                         GraphicsPreset.FPS_BOOST -> stringResource(R.string.home_hutao_boost_chip_fps)
-                        GraphicsPreset.BALANCED -> rec.recommendedRendererName
+                        GraphicsPreset.BALANCED -> currentRec?.recommendedRendererName ?: "Balanced"
                     }
                     Text(
                         text = stringResource(R.string.home_hutao_boost_graphics_applied, label),
@@ -278,13 +292,17 @@ object HomeCards {
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Button(
-                        enabled = !isBoosting,
+                        enabled = !isBoosting && currentRec != null,
                         onClick = {
                             scope.launch {
                                 isBoosting = true
-                                val res = HuTaoOptimizer.boostDeviceMemory(context)
+                                val res = withContext(Dispatchers.IO) {
+                                    HuTaoOptimizer.boostDeviceMemory(context)
+                                }
                                 boostResult = res
-                                rec = HuTaoOptimizer.getRecommendation(context)
+                                rec = withContext(Dispatchers.IO) {
+                                    HuTaoOptimizer.getRecommendation(context)
+                                }
                                 isBoosting = false
                             }
                         },
@@ -294,11 +312,13 @@ object HomeCards {
                     }
 
                     FilledTonalButton(
-                        enabled = !isApplyingPreset,
+                        enabled = !isApplyingPreset && currentRec != null,
                         onClick = {
                             scope.launch {
                                 isApplyingPreset = true
-                                rec = HuTaoOptimizer.applySmartPreset(context)
+                                rec = withContext(Dispatchers.IO) {
+                                    HuTaoOptimizer.applySmartPreset(context)
+                                }
                                 presetApplied = true
                                 activeGraphicsPreset = null
                                 isApplyingPreset = false

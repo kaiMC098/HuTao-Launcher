@@ -1910,7 +1910,11 @@ private fun getSkinAvatarFromAccount(
             Files.newInputStream(skin.toPath()).use { stream ->
                 val bitmap = BitmapFactory.decodeStream(stream)
                     ?: throw IOException("Failed to read the skin picture and try to parse it to a bitmap")
-                return getSkinAvatar(bitmap, size, density)
+                return try {
+                    getSkinAvatar(bitmap, size, density)
+                } finally {
+                    bitmap.recycle()
+                }
             }
         }.onFailure { e ->
             Logger.error(TAG, "Failed to load skin avatar from locally!", e)
@@ -1925,13 +1929,18 @@ private fun getDefaultAvatar(
     size: Dp,
     density: Density
 ): Bitmap {
-    return getSkinAvatar(
-        skin = BitmapFactory.decodeStream(
-            context.assets.open("skin/steve.png")
-        ),
-        size = size,
-        density = density
-    )
+    val skin = context.assets.open("skin/steve.png").use { stream ->
+        BitmapFactory.decodeStream(stream)
+    } ?: throw IOException("Failed to decode default skin asset")
+    return try {
+        getSkinAvatar(
+            skin = skin,
+            size = size,
+            density = density
+        )
+    } finally {
+        skin.recycle()
+    }
 }
 
 private fun getSkinAvatar(

@@ -48,8 +48,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -965,12 +968,10 @@ fun VersionIconImage(
     }
     val defaultIcon = painterResource(defaultIconRes)
 
-    val model = remember(version, refreshKey) {
-        version?.let {
-            val iconFile = it.getVersionIconFile()
-            if (iconFile.exists()) iconFile
-            else null
-        } ?: defaultIcon
+    val model by produceState<Any>(initialValue = defaultIcon, version, refreshKey, defaultIcon) {
+        value = withContext(Dispatchers.IO) {
+            version?.getVersionIconFile()?.takeIf { it.exists() } ?: defaultIcon
+        }
     }
 
     when (model) {

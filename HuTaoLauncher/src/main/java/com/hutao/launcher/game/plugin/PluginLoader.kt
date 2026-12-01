@@ -34,6 +34,7 @@ import com.hutao.launcher.utils.logging.Logger
  * 统一插件的加载，保证仅获取一次应用列表
  */
 object PluginLoader {
+    @Volatile
     private var isInitialized: Boolean = false
     private const val PACKAGE_FLAGS =
         PackageManager.GET_META_DATA or PackageManager.GET_SHARED_LIBRARY_FILES
@@ -41,10 +42,12 @@ object PluginLoader {
     /**
      * 所有已加载的应用插件
      */
+    @Volatile
     var allPlugins: List<ApkPlugin> = emptyList()
         private set
 
     @JvmStatic
+    @Synchronized
     @SuppressLint("QueryPermissionsNeeded")
     fun loadAllPlugins(context: Context, force: Boolean = false) {
         if (isInitialized && !force) return

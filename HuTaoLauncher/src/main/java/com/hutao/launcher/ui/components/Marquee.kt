@@ -28,15 +28,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.Measurable
@@ -63,6 +63,8 @@ private val MarqueeVelocity = 30.dp
 private const val MarqueeDelayMillis = 1200
 /** 淡化边缘长度 */
 private val MarqueeFadeEdgeLength = 12.dp
+private val LeftFadeColors = listOf(Color.Black, Color.Transparent)
+private val RightFadeColors = listOf(Color.Transparent, Color.Black)
 
 /**
  * 通用跑马灯修饰符
@@ -79,19 +81,14 @@ fun Modifier.marquee(
 ): Modifier {
     require(velocity > 0.dp) { "velocity must be greater than zero." }
     require(repeatDelayMillis >= 0) { "repeatDelayMillis must not be negative." }
-    val fadeLayer = if (fadingEdges) {
-        Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    } else {
-        Modifier
-    }
-    return this
-        .then(fadeLayer)
-        .then(MarqueeModifierElement(
+    return this.then(
+        MarqueeModifierElement(
             iterations = iterations,
             velocity = velocity,
             repeatDelayMillis = repeatDelayMillis,
             fadingEdges = fadingEdges
-        ))
+        )
+    )
 }
 
 private data class MarqueeModifierElement(
@@ -131,8 +128,19 @@ private class MarqueeModifierNode(
 
     private val offset = Animatable(0f)
     private var animationJob: Job? = null
+    private val fadeLayerPaint = Paint()
+    private var cachedLeftWidth = -1f
+    private var cachedLeftBrush: Brush? = null
+    private var cachedRightWidth = -1f
+    private var cachedContainerWidth = -1f
+    private var cachedRightBrush: Brush? = null
 
     fun update(iterations: Int, velocity: Dp, repeatDelayMillis: Int, fadingEdges: Boolean) {
+        if (this.iterations == iterations &&
+            this.velocity == velocity &&
+            this.repeatDelayMillis == repeatDelayMillis &&
+            this.fadingEdges == fadingEdges
+        ) return
         this.iterations = iterations
         this.velocity = velocity
         this.repeatDelayMillis = repeatDelayMillis
@@ -231,62 +239,100 @@ private class MarqueeModifierNode(
     override fun ContentDrawScope.draw() {
         val contentWidthPx = contentWidth.toFloat()
         val containerWidthPx = containerWidth.toFloat()
+        if (contentWidthPx <= containerWidthPx && offset.value == 0f) {
+            drawContent()
+            return
+        }
+
         val offsetPx = offset.value
         val direction = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
+        val fadeLength = if (fadingEdges) MarqueeFadeEdgeLength.toPx() else 0f
+        var leftWidth = 0f
+        var rightWidth = 0f
 
-        clipRect(0f, 0f, containerWidthPx, size.height) {
-            translate(left = -direction * offsetPx) { this@draw.drawContent() }
-            val gap = containerWidthPx / 3f
-            val ghostStart = contentWidthPx - containerWidthPx + gap
-            if (isRunning && offsetPx > ghostStart) {
-                val ghostOffset = contentWidthPx + gap
-                translate(left = direction * (ghostOffset - offsetPx)) {
-                    this@draw.drawContent()
+        if (fadingEdges && fadeLength > 0f && containerWidthPx > 0f) {
+            val fadeStop = contentWidthPx + containerWidthPx / 6f
+            val leftStrength = if (offsetPx <= fadeStop) (offsetPx / fadeLength).coerceIn(0f, 1f) else 0f
+            val rightStrength = if (isRunning) {
+                val maxFadeScroll = contentWidthPx - containerWidthPx + containerWidthPx / 3f + 2 * contentWidthPx
+                ((maxFadeScroll - offsetPx) / fadeLength).coerceIn(0f, 1f)
+            } else {
+                ((contentWidthPx - containerWidthPx) / fadeLength).coerceIn(0f, 1f)
+            }
+            leftWidth = leftStrength * fadeLength
+            rightWidth = rightStrength * fadeLength
+        }
+
+        val needsFadeLayer = leftWidth > 1f || rightWidth > 1f
+        val canvas = drawContext.canvas
+        if (needsFadeLayer) {
+            canvas.saveLayer(Rect(0f, 0f, size.width, size.height), fadeLayerPaint)
+        }
+        try {
+            clipRect(0f, 0f, containerWidthPx, size.height) {
+                translate(left = -direction * offsetPx) { this@draw.drawContent() }
+                val gap = containerWidthPx / 3f
+                val ghostStart = contentWidthPx - containerWidthPx + gap
+                if (isRunning && offsetPx > ghostStart) {
+                    val ghostOffset = contentWidthPx + gap
+                    translate(left = direction * (ghostOffset - offsetPx)) {
+                        this@draw.drawContent()
+                    }
                 }
             }
-        }
 
-        if (!fadingEdges) return
-
-        val fadeLength = MarqueeFadeEdgeLength.toPx()
-        if (fadeLength <= 0f || containerWidthPx <= 0f) return
-
-        val maxLength = containerWidthPx / 2f
-        val fadeStop = contentWidthPx + containerWidthPx / 6f
-
-        val leftStrength = if (offsetPx <= fadeStop) (offsetPx / fadeLength).coerceIn(0f, 1f) else 0f
-        val rightStrength = if (isRunning) {
-            val maxFadeScroll = contentWidthPx - containerWidthPx + containerWidthPx / 3f + 2 * contentWidthPx
-            ((maxFadeScroll - offsetPx) / fadeLength).coerceIn(0f, 1f)
-        } else {
-            ((contentWidthPx - containerWidthPx) / fadeLength).coerceIn(0f, 1f)
-        }
-
-        val leftWidth = leftStrength * fadeLength
-        if (leftWidth > 1f) {
-            drawRect(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(Color.Black, Color.Transparent),
-                    startX = 0f,
-                    endX = leftWidth
-                ),
-                topLeft = Offset.Zero,
-                size = Size(leftWidth.coerceAtMost(maxLength), size.height),
-                blendMode = BlendMode.DstOut
-            )
-        }
-        val rightWidth = rightStrength * fadeLength
-        if (rightWidth > 1f) {
-            drawRect(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(Color.Transparent, Color.Black),
-                    startX = containerWidthPx - rightWidth,
-                    endX = containerWidthPx
-                ),
-                topLeft = Offset(containerWidthPx - rightWidth.coerceAtMost(maxLength), 0f),
-                size = Size(rightWidth.coerceAtMost(maxLength), size.height),
-                blendMode = BlendMode.DstOut
-            )
+            if (needsFadeLayer) {
+                val maxLength = containerWidthPx / 2f
+                if (leftWidth > 1f) {
+                    val brush = if (cachedLeftWidth == leftWidth && cachedLeftBrush != null) {
+                        cachedLeftBrush!!
+                    } else {
+                        Brush.horizontalGradient(
+                            colors = LeftFadeColors,
+                            startX = 0f,
+                            endX = leftWidth
+                        ).also {
+                            cachedLeftWidth = leftWidth
+                            cachedLeftBrush = it
+                        }
+                    }
+                    drawRect(
+                        brush = brush,
+                        topLeft = Offset.Zero,
+                        size = Size(leftWidth.coerceAtMost(maxLength), size.height),
+                        blendMode = BlendMode.DstOut
+                    )
+                }
+                if (rightWidth > 1f) {
+                    val brush = if (
+                        cachedRightWidth == rightWidth &&
+                        cachedContainerWidth == containerWidthPx &&
+                        cachedRightBrush != null
+                    ) {
+                        cachedRightBrush!!
+                    } else {
+                        Brush.horizontalGradient(
+                            colors = RightFadeColors,
+                            startX = containerWidthPx - rightWidth,
+                            endX = containerWidthPx
+                        ).also {
+                            cachedRightWidth = rightWidth
+                            cachedContainerWidth = containerWidthPx
+                            cachedRightBrush = it
+                        }
+                    }
+                    drawRect(
+                        brush = brush,
+                        topLeft = Offset(containerWidthPx - rightWidth.coerceAtMost(maxLength), 0f),
+                        size = Size(rightWidth.coerceAtMost(maxLength), size.height),
+                        blendMode = BlendMode.DstOut
+                    )
+                }
+            }
+        } finally {
+            if (needsFadeLayer) {
+                canvas.restore()
+            }
         }
     }
 }
