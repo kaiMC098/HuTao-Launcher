@@ -466,6 +466,7 @@ dependencies {
     implementation(project(":Terracotta"))
     implementation(project(":InputMap"))
     implementation(project(":Guide"))
+    implementation(project(":PetLib"))
     //NoteWeaver
     implementation(libs.noteweaver.core)
     implementation(libs.noteweaver.android)

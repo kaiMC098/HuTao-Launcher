@@ -39,6 +39,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.movtery.guide.GuideHost
+import com.movtery.petlib.PetGazeRouter
 import com.hutao.launcher.R
 import com.hutao.launcher.context.COPY_LABEL_LINK
 import com.hutao.launcher.coroutine.Task
@@ -124,10 +125,12 @@ class MainActivity : BaseAppCompatActivity() {
     override fun isIgnoreNotch(): Boolean = LauncherSettings.launcherFullScreen.getValue()
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        PetGazeRouter.onTouchEvent(event)
         return super.dispatchTouchEvent(event)
     }
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        PetGazeRouter.onGenericMotionEvent(event)
         return super.dispatchGenericMotionEvent(event)
     }
 

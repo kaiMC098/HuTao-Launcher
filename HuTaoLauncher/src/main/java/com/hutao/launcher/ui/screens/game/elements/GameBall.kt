@@ -41,6 +41,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,7 +53,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import com.hutao.launcher.setting.enums.FpsDisplayMode
 import com.hutao.launcher.ui.components.FloatingBall
+import com.hutao.launcher.ui.components.HuTaoMascotSprite
 import com.hutao.launcher.ui.screens.content.elements.MemoryPreview
+import kotlin.math.abs
 
 @Composable
 fun DraggableGameBall(
@@ -63,9 +68,15 @@ fun DraggableGameBall(
     fpsMax: () -> Int,
     fpsMin: () -> Int,
     showMemory: Boolean,
+    opened: Boolean,
     alpha: Float = 1f,
     onClick: () -> Unit = {}
 ) {
+    var isDragging by remember { mutableStateOf(false) }
+    val dragVelocityState = remember { mutableFloatStateOf(0f) }
+    var facingLeft by remember { mutableStateOf(false) }
+    var tapCount by remember { mutableIntStateOf(0) }
+
     val pillShape = if (showMemory || fpsDisplayMode == FpsDisplayMode.CHART) {
         MaterialTheme.shapes.medium
     } else {
@@ -81,7 +92,24 @@ fun DraggableGameBall(
         onSavePos = onSavePos,
         shape = pillShape,
         onClick = {
+            tapCount++
             onClick()
+        },
+        onDragStateChanged = { draggingNow, delta ->
+            if (isDragging != draggingNow) {
+                isDragging = draggingNow
+            }
+            if (draggingNow) {
+                dragVelocityState.floatValue = delta.x
+                if (abs(delta.x) > 1.5f) {
+                    val nextFacing = delta.x < 0f
+                    if (facingLeft != nextFacing) {
+                        facingLeft = nextFacing
+                    }
+                }
+            } else {
+                dragVelocityState.floatValue = 0f
+            }
         },
         alpha = alpha
     ) {
@@ -92,6 +120,11 @@ fun DraggableGameBall(
             fpsMax = fpsMax,
             fpsMin = fpsMin,
             showMemory = showMemory,
+            opened = opened,
+            isDragging = isDragging,
+            dragVelocityX = { dragVelocityState.floatValue },
+            facingLeft = facingLeft,
+            tapCount = tapCount
         )
     }
 }
@@ -104,13 +137,31 @@ private fun GameBallContent(
     fpsMax: () -> Int,
     fpsMin: () -> Int,
     showMemory: Boolean,
+    opened: Boolean,
+    isDragging: Boolean,
+    dragVelocityX: () -> Float,
+    facingLeft: Boolean,
+    tapCount: Int
 ) {
     val showFps by remember { derivedStateOf { gameFps() != null } }
+    val showIcon = !(showMemory || (showFps && fpsDisplayMode == FpsDisplayMode.CHART))
+
     Row(
         modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
+        AnimatedVisibility(visible = showIcon) {
+            HuTaoMascotSprite(
+                mascotSize = 28.dp,
+                isDragging = isDragging,
+                dragVelocityX = dragVelocityX,
+                facingLeft = facingLeft,
+                opened = opened,
+                tapCount = tapCount
+            )
+        }
+
         if (showFps || showMemory) {
             Column(
                 modifier = Modifier.widthIn(min = 0.dp)

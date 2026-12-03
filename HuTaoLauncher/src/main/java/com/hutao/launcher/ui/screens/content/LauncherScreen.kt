@@ -47,6 +47,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -72,14 +73,18 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
+import androidx.constraintlayout.compose.Dimension
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.cardgrid.state.rememberCardGridState
 import com.movtery.guide.GuideSide
 import com.movtery.guide.LocalGuideStep
 import com.movtery.guide.guideNode
+import com.movtery.petlib.PetAnimation
+import com.movtery.petlib.PetTapReaction
 import com.hutao.launcher.R
 import com.hutao.launcher.game.account.AccountsManager
 import com.hutao.launcher.game.account.getAccountTypeName
+import com.hutao.launcher.game.account.wardrobe.toArmModel
 import com.hutao.launcher.game.version.installed.Version
 import com.hutao.launcher.game.version.installed.VersionsManager
 import com.hutao.launcher.setting.LauncherSettings
@@ -89,6 +94,7 @@ import com.hutao.launcher.ui.components.AnimatedDirection
 import com.hutao.launcher.ui.components.BackgroundCard
 import com.hutao.launcher.ui.components.CutoutBox
 import com.hutao.launcher.ui.components.MarqueeText
+import com.hutao.launcher.ui.components.PetModelView
 import com.hutao.launcher.ui.components.ScalingIconButton
 import com.hutao.launcher.ui.components.animated
 import com.hutao.launcher.ui.components.rememberAnimatedContext
@@ -109,6 +115,8 @@ import com.hutao.launcher.ui.screens.content.home.version.LocalHomeCardVersionSe
 import com.hutao.launcher.ui.screens.content.settings.layouts.CardPosition
 import com.hutao.launcher.ui.screens.content.settings.layouts.rememberSettingsCardShape
 import com.hutao.launcher.viewmodel.ScreenBackStackViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 private const val ContentWeight = 7f
@@ -510,6 +518,71 @@ private fun VersionsContent(
 }
 
 @Composable
+private fun PetModelContent(
+    isVisible: Boolean,
+    dockedSide: ActionMenuSide,
+    modifier: Modifier = Modifier,
+) {
+    val account by AccountsManager.currentAccountFlow.collectAsStateWithLifecycle()
+    val refreshWardrobe by AccountsManager.refreshWardrobe.collectAsStateWithLifecycle()
+
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // 偏航角符号与停泊侧相反，让模型面向屏幕内容一侧
+    val (yaw, lightAzimuth) = remember(dockedSide, isRtl) {
+        fun sum(base: Float): Float {
+            return ((if (dockedSide == ActionMenuSide.START) base else -base) * (if (isRtl) -1 else 1))
+        }
+        Math.toRadians(sum(35f).toDouble()).toFloat() to sum(20f)
+    }
+
+    val armModel = account?.skinModelType?.toArmModel()
+    var skinBytes by remember(account) { mutableStateOf<ByteArray?>(null) }
+    var skinStamp by remember(account) { mutableLongStateOf(Long.MIN_VALUE) }
+    var capeBytes by remember(account) { mutableStateOf<ByteArray?>(null) }
+    var capeStamp by remember(account) { mutableLongStateOf(Long.MIN_VALUE) }
+
+    LaunchedEffect(account, refreshWardrobe, isVisible) {
+        if (!isVisible && skinStamp != Long.MIN_VALUE) return@LaunchedEffect
+        val loadedSkin = withContext(Dispatchers.IO) {
+            val file = account?.getSkinFile()?.takeIf { it.exists() }
+            val stamp = file?.lastModified() ?: -1L
+            if (stamp == skinStamp) null
+            else stamp to file?.inputStream()?.use { it.readBytes() }
+        }
+        if (loadedSkin != null) {
+            skinStamp = loadedSkin.first
+            skinBytes = loadedSkin.second
+        }
+
+        val loadedCape = withContext(Dispatchers.IO) {
+            val file = account?.getCapeFile()?.takeIf { it.exists() }
+            val stamp = file?.lastModified() ?: -1L
+            if (stamp == capeStamp) null
+            else stamp to file?.inputStream()?.use { it.readBytes() }
+        }
+        if (loadedCape != null) {
+            capeStamp = loadedCape.first
+            capeBytes = loadedCape.second
+        }
+    }
+
+    val perfMode = LauncherSettings.launcherPerformanceMode.state
+    PetModelView(
+        modifier = modifier,
+        skin = skinBytes,
+        cape = capeBytes,
+        arm = armModel,
+        yaw = yaw,
+        lightAzimuth = lightAzimuth,
+        animation = if (perfMode || !isVisible) null else PetAnimation.Idle,
+        tapReaction = PetTapReaction.Interact,
+        dragYaw = false,
+        gazeEnabled = isVisible && !perfMode,
+        isActive = isVisible
+    )
+}
+
+@Composable
 private fun ActionMenuContent(
     modifier: Modifier = Modifier,
     isVisible: Boolean,
@@ -528,7 +601,21 @@ private fun ActionMenuContent(
             )
             .then(modifier)
     ) {
-        val versionLayout = createRef()
+        val (versionLayout, petModel) = createRefs()
+
+        PetModelContent(
+            modifier = Modifier
+                .fillMaxWidth()
+                .constrainAs(petModel) {
+                    start.linkTo(parent.start)
+                    end.linkTo(parent.end)
+                    top.linkTo(parent.top)
+                    bottom.linkTo(anchor = versionLayout.top)
+                    height = Dimension.fillToConstraints
+                },
+            isVisible = isVisible,
+            dockedSide = dockedSide,
+        )
 
         Column(
             modifier = Modifier
