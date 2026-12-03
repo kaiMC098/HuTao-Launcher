@@ -70,7 +70,7 @@ import com.hutao.launcher.bridge.CURSOR_DISABLED
 import com.hutao.launcher.bridge.CURSOR_ENABLED
 import com.hutao.launcher.setting.GameUiSettings
 import com.hutao.launcher.ui.components.DualMenuSubscreen
-import com.hutao.launcher.ui.components.HuTaoDraggableMascot
+import com.hutao.launcher.ui.components.FloatingBall
 import com.hutao.launcher.ui.components.MarqueeText
 import com.hutao.launcher.ui.components.MenuListLayout
 import com.hutao.launcher.ui.components.MenuState
@@ -130,17 +130,20 @@ fun MenuBox(
     modifier: Modifier = Modifier,
     position: Offset,
     onPositionChanged: (Offset) -> Unit,
-    opened: Boolean,
     onClick: () -> Unit
 ) {
-    com.hutao.launcher.ui.components.HuTaoDraggableMascot(
+    FloatingBall(
         modifier = modifier,
         position = position,
         onPositionChanged = onPositionChanged,
-        opened = opened,
+        onSavePos = {},
         onClick = onClick,
-        mascotSize = 36.dp
-    )
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_more_vert),
+            contentDescription = stringResource(R.string.control_editor_menu_title),
+        )
+    }
 }
 
 @Composable

@@ -271,7 +271,6 @@ fun BoxWithConstraintsScope.ControlEditor(
             ),
             position = viewModel.editorBallPosition,
             onPositionChanged = { viewModel.editorBallPosition = it },
-            opened = viewModel.editorMenu == MenuState.SHOW
         ) {
             viewModel.switchMenu()
         }

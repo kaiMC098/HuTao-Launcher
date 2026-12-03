@@ -853,7 +853,6 @@ fun GameScreen(
                     fpsMax = { viewModel.fpsMax },
                     fpsMin = { viewModel.fpsMin },
                     showMemory = GameUiSettings.showMemory.state,
-                    opened = viewModel.gameMenuState == MenuState.SHOW,
                     alpha = GameUiSettings.menuBallOpacity.state / 100f,
                     onClick = {
                         viewModel.switchMenu()

@@ -81,7 +81,7 @@ object LauncherSettings : SettingsRegistry() {
     /**
      * 流畅性能模式（关闭粒子/模糊与列表错峰动画，提升低中端设备流畅度）
      */
-    val launcherPerformanceMode = boolSetting("launcherPerformanceMode", false)
+    val launcherPerformanceMode = boolSetting("launcherPerformanceMode", true)
 
     /**
      * 可选：自定义 CurseForge API Key（留空将自动通过 MCIM 代理搜索）

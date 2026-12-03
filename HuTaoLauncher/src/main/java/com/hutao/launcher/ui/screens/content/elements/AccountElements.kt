@@ -107,8 +107,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.graphics.createBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.movtery.petlib.ArmModel
-import com.movtery.petlib.PetAnimation
 import com.hutao.launcher.BuildKeys
 import com.hutao.launcher.R
 import com.hutao.launcher.game.account.Account
@@ -126,7 +124,6 @@ import com.hutao.launcher.game.account.isSkinChangeAllowed
 import com.hutao.launcher.game.account.wardrobe.EmptyCape
 import com.hutao.launcher.game.account.wardrobe.SkinModelType
 import com.hutao.launcher.game.account.wardrobe.capeLocalRes
-import com.hutao.launcher.game.account.wardrobe.toArmModel
 import com.hutao.launcher.game.account.yggdrasil.PlayerProfile
 import com.hutao.launcher.game.account.yggdrasil.findUsing
 import com.hutao.launcher.game.account.yggdrasil.getFile
@@ -141,7 +138,6 @@ import com.hutao.launcher.ui.components.IconTextButton
 import com.hutao.launcher.ui.components.ImePanContainer
 import com.hutao.launcher.ui.components.MarqueeText
 import com.hutao.launcher.ui.components.OwnOutlinedTextField
-import com.hutao.launcher.ui.components.PetModelView
 import com.hutao.launcher.ui.components.PositionButton
 import com.hutao.launcher.ui.components.PositionFilledTonalButton
 import com.hutao.launcher.ui.components.RadioCard
@@ -1436,59 +1432,10 @@ fun ChangeSkinDialog(
         }
     }
 
-    // 加载披风
-    val previewCape by produceState<ByteArray?>(null, currentCapeToLoad, availableCapes) {
-        if (!account.isMicrosoftAccount()) return@produceState
-
-        value = withContext(Dispatchers.IO) {
-            if (currentCapeToLoad != EmptyCape) {
-                // 列表已加载完成才会走到这里
-                runCatching {
-                    currentCapeToLoad
-                        .getFile(PathManager.DIR_ACCOUNT_CAPE)
-                        .inputStream()
-                        .use { it.readBytes() }
-                }.getOrNull()
-            } else if (availableCapes == null && account.getCapeFile().exists()) {
-                // 列表就绪前若本地有缓存披风则优先显示，列表加载完或切换时更新 ↑
-                runCatching {
-                    account.getCapeFile()
-                        .inputStream()
-                        .use { it.readBytes() }
-                }.getOrNull()
-            } else {
-                null
-            }
-        }
-    }
-
     val skinPicker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
             uri?.let(onSkinPicked)
         }
-
-    // 皮肤状态变化时重载预览皮肤
-    val previewSkin by produceState<ByteArray?>(null, skinState) {
-        value = withContext(Dispatchers.IO) {
-            when (skinState) {
-                ChangeSkin.None -> account.getSkinFile()
-                    .takeIf { it.exists() }
-                    ?.inputStream()
-                    ?.use { it.readBytes() }
-                is ChangeSkin.ChangeSkinData -> runCatching {
-                    skinState.cacheFile
-                        .inputStream()
-                        .use { it.readBytes() }
-                }.getOrNull()
-                ChangeSkin.ResetSkin -> null
-            }
-        }
-    }
-    val previewArm = when (skinState) {
-        ChangeSkin.None -> account.skinModelType.toArmModel()
-        is ChangeSkin.ChangeSkinData -> skinState.data.getModelType().toArmModel()
-        ChangeSkin.ResetSkin -> ArmModel.Classic
-    }
 
     AppDialog(
         onDismissRequest = onDismissRequest,
@@ -1523,28 +1470,9 @@ fun ChangeSkinDialog(
                         modifier = Modifier.weight(1f),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .weight(1f)
-                                .clip(MaterialTheme.shapes.large)
-                                .background(itemColor(false)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            PetModelView(
-                                modifier = Modifier.fillMaxSize(),
-                                skin = previewSkin,
-                                cape = previewCape,
-                                arm = previewArm,
-                                animation = PetAnimation.Walking,
-                                animationSpeed = 0.8f,
-                                gazeEnabled = false
-                            )
-                        }
-
                         Column(
                             modifier = Modifier
-                                .weight(1f)
+                                .fillMaxWidth()
                                 .fillMaxHeight()
                                 .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(12.dp)

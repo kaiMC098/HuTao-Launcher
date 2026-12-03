@@ -42,7 +42,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -65,7 +64,6 @@ import com.hutao.launcher.game.account.isAuthServerAccount
 import com.hutao.launcher.game.account.isMicrosoftAccount
 import com.hutao.launcher.game.account.isMicrosoftLogging
 import com.hutao.launcher.setting.effectiveOAuthClientId
-import com.hutao.launcher.game.account.wardrobe.toArmModel
 import com.hutao.launcher.game.account.yggdrasil.PlayerProfile
 import com.hutao.launcher.ui.AndroidStringText
 import com.hutao.launcher.ui.androidText
@@ -73,7 +71,6 @@ import com.hutao.launcher.ui.base.BaseScreen
 import com.hutao.launcher.ui.components.AnimatedDirection
 import com.hutao.launcher.ui.components.BackgroundCard
 import com.hutao.launcher.ui.components.MarqueeText
-import com.hutao.launcher.ui.components.PetModelView
 import com.hutao.launcher.ui.components.ScalingActionButton
 import com.hutao.launcher.ui.components.ScalingLabel
 import com.hutao.launcher.ui.components.SimpleAlertDialog
@@ -108,8 +105,6 @@ import com.hutao.launcher.viewmodel.ErrorViewModel
 import com.hutao.launcher.viewmodel.EventViewModel
 import com.hutao.launcher.viewmodel.LocalBackgroundViewModel
 import com.hutao.launcher.viewmodel.ScreenBackStackViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * 封装账号界面 UI 交互的回调函数
@@ -291,34 +286,7 @@ private fun ActionsLayout(
             .animated(ctx, from = AnimatedDirection.Left)
             .fillMaxHeight()
     ) {
-        //玩家模型预览
-        val refreshWardrobe by AccountsManager.refreshWardrobe.collectAsStateWithLifecycle()
-        val armModel = currentAccount?.skinModelType?.toArmModel()
-        val skinStamp = currentAccount?.getSkinFile()?.lastModified()
-        val capeStamp = currentAccount?.getCapeFile()?.lastModified()
-        val skinBytes by produceState<ByteArray?>(
-            null, currentAccount, refreshWardrobe, skinStamp, armModel
-        ) {
-            value = withContext(Dispatchers.IO) {
-                currentAccount?.getSkinFile()?.takeIf { it.exists() }
-                    ?.inputStream()?.use { it.readBytes() }
-            }
-        }
-        val capeBytes by produceState<ByteArray?>(null, currentAccount, refreshWardrobe, capeStamp) {
-            value = withContext(Dispatchers.IO) {
-                currentAccount?.getCapeFile()?.takeIf { it.exists() }
-                    ?.inputStream()?.use { it.readBytes() }
-            }
-        }
-        PetModelView(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            skin = skinBytes,
-            cape = capeBytes,
-            arm = armModel,
-            yaw = Math.toRadians(35.0).toFloat()
-        )
+        Spacer(Modifier.weight(1f))
 
         //添加账号
         ScalingActionButton(
