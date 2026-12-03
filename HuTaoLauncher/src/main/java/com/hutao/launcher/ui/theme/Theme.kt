@@ -678,7 +678,13 @@ fun HuTaoLauncherTheme(
     ) {
         MaterialExpressiveTheme(
             colorScheme = currentDisplayScheme,
-            motionScheme = MotionScheme.expressive(),
+            // Performance mode keeps the visual style but removes the expensive
+            // expressive motion scheme that can cause frame drops on low-end devices.
+            motionScheme = if (LauncherSettings.launcherPerformanceMode.state) {
+                MotionScheme.standard()
+            } else {
+                MotionScheme.expressive()
+            },
             typography = AppTypography,
             content = content
         )

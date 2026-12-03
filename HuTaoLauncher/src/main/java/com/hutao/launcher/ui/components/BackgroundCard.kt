@@ -33,12 +33,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.UiComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import com.hutao.launcher.setting.LauncherSettings
 import com.hutao.launcher.ui.screens.content.elements.backgroundGlass
 import com.hutao.launcher.ui.theme.cardColor
 import com.hutao.launcher.ui.theme.cardTitleColor
 import com.hutao.launcher.ui.theme.onCardColor
+
+private val HuTaoCardShape = RoundedCornerShape(
+    topStart = 20.dp,
+    topEnd = 8.dp,
+    bottomEnd = 20.dp,
+    bottomStart = 8.dp,
+)
 
 @Composable
 private fun flatCardElevation() = CardDefaults.cardElevation(
@@ -58,13 +66,13 @@ private fun flatCardElevation() = CardDefaults.cardElevation(
 fun BackgroundCard(
     modifier: Modifier = Modifier,
     influencedByBackground: Boolean = true,
-    shape: Shape = CardDefaults.shape,
+    shape: Shape = HuTaoCardShape,
     colors: CardColors = CardDefaults.cardColors(
         containerColor = cardColor(influencedByBackground),
         contentColor = onCardColor()
     ),
     elevation: CardElevation = flatCardElevation(),
-    blur: Int = LauncherSettings.backgroundBlur.state,
+    blur: Int = if (LauncherSettings.launcherPerformanceMode.state) 0 else LauncherSettings.backgroundBlur.state,
     border: BorderStroke? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -90,14 +98,14 @@ fun BackgroundCard(
 fun BackgroundCard(
     modifier: Modifier = Modifier,
     influencedByBackground: Boolean = true,
-    shape: Shape = CardDefaults.shape,
+    shape: Shape = HuTaoCardShape,
     colors: CardColors = CardDefaults.cardColors(
         containerColor = cardColor(influencedByBackground),
         contentColor = onCardColor(),
         disabledContainerColor = cardColor(influencedByBackground)
     ),
     elevation: CardElevation = flatCardElevation(),
-    blur: Int = LauncherSettings.backgroundBlur.state,
+    blur: Int = if (LauncherSettings.launcherPerformanceMode.state) 0 else LauncherSettings.backgroundBlur.state,
     border: BorderStroke? = null,
     onClick: () -> Unit,
     enabled: Boolean = true,
