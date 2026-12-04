@@ -49,6 +49,7 @@ import com.movtery.noteweaver.audio.NbsPlayState
 import com.movtery.noteweaver.audio.NbsPlaybackState
 import com.movtery.noteweaver.audio.SongTimeline
 import com.hutao.launcher.R
+import kotlinx.coroutines.isActive
 import kotlin.math.abs
 import kotlin.math.ceil
 
@@ -117,8 +118,10 @@ fun NoteWeaverFallStage(
 
     // 每帧驱动重绘；绘制读取的时间线与播放状态变化时同样触发重绘
     var frameNanos by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(Unit) {
-        while (true) withFrameNanos { frameNanos = it }
+    val isPlaying = playback.playState == NbsPlayState.PLAYING
+    LaunchedEffect(timeline, isPlaying) {
+        if (timeline == null || !isPlaying) return@LaunchedEffect
+        while (isActive) withFrameNanos { frameNanos = it }
     }
 
     if (timeline == null) return

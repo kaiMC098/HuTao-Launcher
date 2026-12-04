@@ -27,15 +27,17 @@ import com.hutao.launcher.viewmodel.EventViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import net.burningtnt.terracotta.TerracottaAndroidAPI
 import java.io.IOException
 import java.io.StringWriter
 import java.util.concurrent.atomic.AtomicReference
-import kotlin.time.Duration.Companion.milliseconds
 
 private const val TAG = "Terracotta"
+private const val STATE_POLL_INTERVAL_MS = 100L
 
 /**
  * [Reference FCL](https://github.com/FCL-Team/FoldCraftLauncher/blob/52f0542/FCL/src/main/java/com/tungsten/fcl/terracotta/Terracotta.java)
@@ -83,7 +85,7 @@ object Terracotta {
         }
 
         lifecycleScope.launch(Dispatchers.Default) {
-            while (true) {
+            while (currentCoroutineContext().isActive) {
                 val current = stateRef.get()
                 val index = current?.index ?: -1
 
@@ -97,7 +99,7 @@ object Terracotta {
                     compareAndSet(current, obj)
                 }
 
-                delay(1L.milliseconds)
+                delay(STATE_POLL_INTERVAL_MS)
             }
         }
 

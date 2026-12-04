@@ -21,7 +21,6 @@ package com.hutao.launcher.ui.screens.content.elements
 import android.graphics.Matrix
 import android.os.Build
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
@@ -60,10 +59,13 @@ import com.hutao.launcher.viewmodel.calculateBlurSamplingPlan
 import com.hutao.launcher.viewmodel.whiteOverlayAlpha
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Matrix as ComposeMatrix
+
+private const val SOFTWARE_CAPTURE_INTERVAL_MS = 66L
 
 /**
  * 背景毛玻璃效果：在元素内容下方对齐绘制启动器背景的预模糊结果
@@ -432,11 +434,12 @@ private class BackgroundCaptureNode(
             if (captureJob?.isActive == true) return
             captureJob = coroutineScope.launch {
                 while (currentCoroutineContext().isActive) {
-                    //与界面帧时钟同步；耗时工作自然跳过中间帧，但不主动降低目标帧率。
-                    withFrameNanos { }
                     if (store.isValid && store.captureLayer != null) {
                         store.captureGlassFrame(sampledBlurRadiusPx)
                     }
+                    // Android < 31 uses a CPU capture path. Capping it at ~15 FPS
+                    // prevents blur work from competing with input and composition.
+                    delay(SOFTWARE_CAPTURE_INTERVAL_MS)
                 }
             }
         } else {
