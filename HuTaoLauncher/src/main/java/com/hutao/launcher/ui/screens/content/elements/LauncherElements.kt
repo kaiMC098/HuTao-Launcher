@@ -46,7 +46,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -109,6 +108,7 @@ import com.hutao.launcher.viewmodel.resolveBackgroundBlur
 import com.hutao.launcher.viewmodel.sendToast
 import com.hutao.launcher.viewmodel.whiteOverlayAlpha
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
@@ -659,8 +659,10 @@ private fun BackgroundImage(
     if (isAnimated) {
         LaunchedEffect(Unit) {
             while (isActive) {
-                withFrameNanos { }
                 frameTick.intValue++
+                // Keep GIF invalidation from forcing a full launcher recomposition
+                // on every display frame. Coil still advances the drawable frames.
+                delay(66L)
             }
         }
     }
