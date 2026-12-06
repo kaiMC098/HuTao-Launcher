@@ -667,6 +667,7 @@ fun ModsManagerScreen(
 
         val ctx = rememberAnimatedContext(isVisible = isVisible)
 
+        var showDiagnostics by remember { mutableStateOf(false) }
         var modsOperation by remember { mutableStateOf<ModsOperation>(ModsOperation.None) }
         /** 运行任务并刷新模组列表 */
         fun runProgress(task: () -> Unit) {
@@ -689,6 +690,16 @@ fun ModsManagerScreen(
                 }
             }
         )
+
+        if (showDiagnostics) {
+            ModDiagnosticsDialog(
+                version = version,
+                allMods = viewModel.allMods,
+                onRefreshMods = { viewModel.refresh(context) },
+                submitError = submitError,
+                onDismiss = { showDiagnostics = false }
+            )
+        }
 
         VersionChunkBackground(
             modifier = Modifier
@@ -744,6 +755,7 @@ fun ModsManagerScreen(
                         viewModel.clearSelected()
                     },
                     swapToDownload = swapToDownload,
+                    onOpenDiagnostics = { showDiagnostics = true },
                     refresh = { viewModel.refresh(context) },
                     submitError = submitError,
                     enabled = viewModel.modsState is LoadingState.None,
@@ -845,6 +857,7 @@ private fun ModsActionsHeader(
     onSelectAll: () -> Unit,
     onClearModsSelected: () -> Unit,
     swapToDownload: () -> Unit,
+    onOpenDiagnostics: () -> Unit,
     refresh: () -> Unit,
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit = {},
     inputFieldColor: Color = itemColor(),
@@ -955,10 +968,9 @@ private fun ModsActionsHeader(
                 )
 
                 AnimatedVisibility(
-                    modifier = Modifier.height(IntrinsicSize.Min),
                     visible = isModsSelected
                 ) {
-                    Row {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         if (hasModLoader && canUpdate) {
                             IconButton(
                                 onClick = onUpdateMods,
@@ -1006,9 +1018,7 @@ private fun ModsActionsHeader(
                         Spacer(modifier = Modifier.width(6.dp))
 
                         VerticalDivider(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .padding(vertical = 12.dp),
+                            modifier = Modifier.height(24.dp),
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
                         )
                     }
@@ -1045,6 +1055,13 @@ private fun ModsActionsHeader(
                                 taskBuilder(uris)
                             )
                         },
+                        enabled = enabled,
+                    )
+
+                    IconTextButton(
+                        onClick = onOpenDiagnostics,
+                        painter = painterResource(R.drawable.ic_build_filled),
+                        text = stringResource(R.string.mods_diagnostics_button),
                         enabled = enabled,
                     )
 
@@ -1186,11 +1203,6 @@ private fun ModItemLayout(
     borderColor: Color = MaterialTheme.colorScheme.primary,
     shape: Shape = MaterialTheme.shapes.large,
 ) {
-    val borderWidth by animateDpAsState(
-        if (selected) 2.dp
-        else (-1).dp
-    )
-
     val context = LocalContext.current
 
     val projectInfo = mod.projectInfo
@@ -1203,10 +1215,14 @@ private fun ModItemLayout(
     Surface(
         modifier = modifier
             .listItemScale()
-            .border(
-                width = borderWidth,
-                color = borderColor,
-                shape = shape
+            .then(
+                if (selected) {
+                    Modifier.border(
+                        width = 2.dp,
+                        color = borderColor,
+                        shape = shape
+                    )
+                } else Modifier
             ),
         onClick = onClick,
         shape = shape,
@@ -1271,7 +1287,6 @@ private fun ModItemLayout(
                         }
                         else -> {
                             Row(
-                                modifier = Modifier.height(IntrinsicSize.Max),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 val displayTitle = if (projectInfo != null) {
@@ -1283,8 +1298,7 @@ private fun ModItemLayout(
                                 MarqueeText(
                                     modifier = Modifier
                                         .alpha(titleAlpha)
-                                        .weight(1f, fill = false)
-                                        .animateContentSize(),
+                                        .weight(1f, fill = false),
                                     text = displayTitle,
                                     style = MaterialTheme.typography.titleSmall,
                                     textDecoration = titleDecoration,
@@ -1293,9 +1307,7 @@ private fun ModItemLayout(
 
                                 Row(
                                     modifier = Modifier
-                                        .padding(start = 8.dp)
-                                        .marquee()
-                                        .animateContentSize(),
+                                        .padding(start = 8.dp),
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     val remoteLoaders = mod.remoteFile?.loaders

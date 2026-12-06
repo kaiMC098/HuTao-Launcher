@@ -2,7 +2,7 @@ use jni::objects::{JClass, JString};
 use jni::sys::{jint, jstring};
 use jni::JNIEnv;
 use once_cell::sync::Lazy;
-use hutao_core::{auth, controls, modloaders};
+use hutao_core::{auth, controls, mod_diagnostics, modloaders};
 use hutao_ui::LauncherUiState;
 use std::sync::Mutex;
 
@@ -58,4 +58,23 @@ pub extern "system" fn Java_com_hutao_launcher_rust_HuTaoNativeBridge_nativeMapA
     android_keycode: jint,
 ) -> jint {
     controls::android_key_to_glfw(android_keycode)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_hutao_launcher_rust_HuTaoNativeBridge_nativeAnalyzeModsJson(
+    mut env: JNIEnv,
+    _class: JClass,
+    mods_json: JString,
+) -> jstring {
+    let input = env
+        .get_string(&mods_json)
+        .map(|s| s.to_str().unwrap_or_default().to_string())
+        .unwrap_or_default();
+    let res_json = match mod_diagnostics::analyze_mod_diagnostics(&input) {
+        Ok(json) => json,
+        Err(e) => format!(r#"{{"error":"{}"}}"#, e.replace('"', "\\\"")),
+    };
+    env.new_string(res_json)
+        .map(|s| s.into_raw())
+        .unwrap_or(std::ptr::null_mut())
 }

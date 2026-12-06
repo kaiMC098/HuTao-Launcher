@@ -473,9 +473,9 @@ fun ResultProjectLayout(
         Row(
             modifier = Modifier
                 .backgroundGlass(blur, color, influencedByBackground)
-                .padding(all = 8.dp)
-                .height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(all = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier.align(Alignment.CenterVertically),
@@ -652,7 +652,7 @@ fun ProjectTitleHead(
 ) {
     //标题栏、作者栏、平台标签
     Row(
-        modifier = modifier.height(IntrinsicSize.Min),
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {

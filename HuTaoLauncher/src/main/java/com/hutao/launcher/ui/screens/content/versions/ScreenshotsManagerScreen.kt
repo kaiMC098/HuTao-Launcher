@@ -663,7 +663,6 @@ private fun ScreenshotHeader(
 
                 val scrollState = rememberScrollState()
                 AnimatedVisibility(
-                    modifier = Modifier.height(IntrinsicSize.Min),
                     visible = isFilesSelected
                 ) {
                     Row(
@@ -703,9 +702,7 @@ private fun ScreenshotHeader(
                         }
                         Spacer(modifier = Modifier.width(6.dp))
                         VerticalDivider(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .padding(vertical = 12.dp),
+                            modifier = Modifier.height(24.dp),
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -812,11 +809,13 @@ private fun ScreenshotItemLayout(
     borderColor: Color = MaterialTheme.colorScheme.primary,
     shape: Shape = MaterialTheme.shapes.large,
 ) {
-    val borderWidth by animateDpAsState(if (selected) 2.dp else (-1).dp)
     Surface(
         modifier = modifier
             .listItemScale()
-            .border(width = borderWidth, color = borderColor, shape = shape),
+            .then(
+                if (selected) Modifier.border(width = 2.dp, color = borderColor, shape = shape)
+                else Modifier
+            ),
         shape = shape,
         color = itemColor,
         contentColor = itemContentColor,

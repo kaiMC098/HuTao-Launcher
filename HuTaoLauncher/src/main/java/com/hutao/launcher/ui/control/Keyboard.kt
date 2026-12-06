@@ -18,228 +18,299 @@
 
 package com.hutao.launcher.ui.control
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
 import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
-import com.movtery.inputmap.keycodes.ControlEventKeycode
 import com.hutao.launcher.R
 import com.hutao.launcher.ui.components.AppDialog
 import com.hutao.launcher.ui.components.MarqueeText
 import com.hutao.launcher.ui.control.gamepad.SPECIAL_KEY_MOUSE_SCROLL_DOWN
 import com.hutao.launcher.ui.control.gamepad.SPECIAL_KEY_MOUSE_SCROLL_UP
 import com.hutao.launcher.ui.screens.main.control_editor.InfoLayoutTextItem
-import com.hutao.launcher.ui.theme.cardColor
-import com.hutao.launcher.ui.theme.cardTitleColor
-import com.hutao.launcher.ui.theme.itemColor
-import com.hutao.launcher.ui.theme.onCardColor
-import com.hutao.launcher.ui.theme.onItemColor
+import com.movtery.inputmap.keycodes.ControlEventKeycode
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
-private data class TabItem(val title: String)
+// HuTao Tactile Cyber Deck palette (distinct dark obsidian chrome + Pyro crimson/amber caps)
+private val DeckFrameColor = Color(0xFF171014)
+private val DeckHeaderColor = Color(0xFF22161C)
+private val DeckBorderColor = Color(0xFF4B2830)
+private val KeycapDefaultColor = Color(0xFF281B21)
+private val KeycapModifierColor = Color(0xFF362129)
+private val KeycapPressedColor = Color(0xFFCF3F44)
+private val KeycapAccentBorder = Color(0xFFF2B35C)
+private val KeycapBevelBorder = Color(0xFF4E333D)
+private val KeycapTextColor = Color(0xFFF7ECEF)
+private val KeycapMutedText = Color(0xFFCBB5BC)
 
 private data class KeySpec(
     val label: String,
     val code: String = "",
     val weight: Float = 1f,
-    val aspect: Float = 1f,
+    val isModifier: Boolean = false,
     val isSpacer: Boolean = false
 )
 
+private data class CyberMacroSpec(
+    val comboLabel: String,
+    val titleRes: Int,
+    val chordKeys: List<String>
+)
+
+private val QUICK_MODIFIERS = listOf(
+    KeySpec(label = "Ctrl", code = ControlEventKeycode.GLFW_KEY_LEFT_CONTROL, isModifier = true),
+    KeySpec(label = "Shift", code = ControlEventKeycode.GLFW_KEY_LEFT_SHIFT, isModifier = true),
+    KeySpec(label = "Alt", code = ControlEventKeycode.GLFW_KEY_LEFT_ALT, isModifier = true),
+    KeySpec(label = "F3", code = ControlEventKeycode.GLFW_KEY_F3, isModifier = true),
+    KeySpec(label = "Esc", code = ControlEventKeycode.GLFW_KEY_ESCAPE, isModifier = true),
+    KeySpec(label = "Tab", code = ControlEventKeycode.GLFW_KEY_TAB, isModifier = true),
+)
+
+private val MINECRAFT_MACROS = listOf(
+    CyberMacroSpec(
+        comboLabel = "F3 + G",
+        titleRes = R.string.keyboard_macro_chunk_borders,
+        chordKeys = listOf(ControlEventKeycode.GLFW_KEY_F3, ControlEventKeycode.GLFW_KEY_G)
+    ),
+    CyberMacroSpec(
+        comboLabel = "F3 + B",
+        titleRes = R.string.keyboard_macro_hitboxes,
+        chordKeys = listOf(ControlEventKeycode.GLFW_KEY_F3, ControlEventKeycode.GLFW_KEY_B)
+    ),
+    CyberMacroSpec(
+        comboLabel = "F3 + A",
+        titleRes = R.string.keyboard_macro_reload_chunks,
+        chordKeys = listOf(ControlEventKeycode.GLFW_KEY_F3, ControlEventKeycode.GLFW_KEY_A)
+    ),
+    CyberMacroSpec(
+        comboLabel = "F3 + H",
+        titleRes = R.string.keyboard_macro_tooltips,
+        chordKeys = listOf(ControlEventKeycode.GLFW_KEY_F3, ControlEventKeycode.GLFW_KEY_H)
+    ),
+    CyberMacroSpec(
+        comboLabel = "F3 + N",
+        titleRes = R.string.keyboard_macro_gamemode,
+        chordKeys = listOf(ControlEventKeycode.GLFW_KEY_F3, ControlEventKeycode.GLFW_KEY_N)
+    ),
+    CyberMacroSpec(
+        comboLabel = "F3 + T",
+        titleRes = R.string.keyboard_macro_reload_resources,
+        chordKeys = listOf(ControlEventKeycode.GLFW_KEY_F3, ControlEventKeycode.GLFW_KEY_T)
+    ),
+    CyberMacroSpec(
+        comboLabel = "Ctrl + Q",
+        titleRes = R.string.keyboard_macro_drop_stack,
+        chordKeys = listOf(ControlEventKeycode.GLFW_KEY_LEFT_CONTROL, ControlEventKeycode.GLFW_KEY_Q)
+    ),
+    CyberMacroSpec(
+        comboLabel = "F1",
+        titleRes = R.string.keyboard_macro_hide_hud,
+        chordKeys = listOf(ControlEventKeycode.GLFW_KEY_F1)
+    ),
+    CyberMacroSpec(
+        comboLabel = "F11",
+        titleRes = R.string.keyboard_macro_fullscreen,
+        chordKeys = listOf(ControlEventKeycode.GLFW_KEY_F11)
+    )
+)
+
 private val MAIN_LAYOUT: List<List<KeySpec>> = listOf(
-    //1
     listOf(
-        KeySpec(label = "Esc", code = ControlEventKeycode.GLFW_KEY_ESCAPE),
-        KeySpec(label = "", code = "", weight = 0.6f, isSpacer = true),
-        KeySpec(label = "F1", code = ControlEventKeycode.GLFW_KEY_F1),
-        KeySpec(label = "F2", code = ControlEventKeycode.GLFW_KEY_F2),
-        KeySpec(label = "F3", code = ControlEventKeycode.GLFW_KEY_F3),
-        KeySpec(label = "F4", code = ControlEventKeycode.GLFW_KEY_F4),
-        KeySpec(label = "", code = "", weight = 0.1f, isSpacer = true),
-        KeySpec(label = "F5", code = ControlEventKeycode.GLFW_KEY_F5),
-        KeySpec(label = "F6", code = ControlEventKeycode.GLFW_KEY_F6),
-        KeySpec(label = "F7", code = ControlEventKeycode.GLFW_KEY_F7),
-        KeySpec(label = "F8", code = ControlEventKeycode.GLFW_KEY_F8),
-        KeySpec(label = "", code = "", weight = 0.1f, isSpacer = true),
-        KeySpec(label = "F9", code = ControlEventKeycode.GLFW_KEY_F9),
-        KeySpec(label = "F10", code = ControlEventKeycode.GLFW_KEY_F10),
-        KeySpec(label = "F11", code = ControlEventKeycode.GLFW_KEY_F11),
-        KeySpec(label = "F12", code = ControlEventKeycode.GLFW_KEY_F12)
+        KeySpec("Esc", ControlEventKeycode.GLFW_KEY_ESCAPE, isModifier = true),
+        KeySpec("", "", weight = 0.35f, isSpacer = true),
+        KeySpec("F1", ControlEventKeycode.GLFW_KEY_F1),
+        KeySpec("F2", ControlEventKeycode.GLFW_KEY_F2),
+        KeySpec("F3", ControlEventKeycode.GLFW_KEY_F3, isModifier = true),
+        KeySpec("F4", ControlEventKeycode.GLFW_KEY_F4),
+        KeySpec("", "", weight = 0.15f, isSpacer = true),
+        KeySpec("F5", ControlEventKeycode.GLFW_KEY_F5),
+        KeySpec("F6", ControlEventKeycode.GLFW_KEY_F6),
+        KeySpec("F7", ControlEventKeycode.GLFW_KEY_F7),
+        KeySpec("F8", ControlEventKeycode.GLFW_KEY_F8),
+        KeySpec("", "", weight = 0.15f, isSpacer = true),
+        KeySpec("F9", ControlEventKeycode.GLFW_KEY_F9),
+        KeySpec("F10", ControlEventKeycode.GLFW_KEY_F10),
+        KeySpec("F11", ControlEventKeycode.GLFW_KEY_F11),
+        KeySpec("F12", ControlEventKeycode.GLFW_KEY_F12)
     ),
-    //2
     listOf(
-        KeySpec(label = "`", code = ControlEventKeycode.GLFW_KEY_GRAVE_ACCENT),
-        KeySpec(label = "1", code = ControlEventKeycode.GLFW_KEY_1),
-        KeySpec(label = "2", code = ControlEventKeycode.GLFW_KEY_2),
-        KeySpec(label = "3", code = ControlEventKeycode.GLFW_KEY_3),
-        KeySpec(label = "4", code = ControlEventKeycode.GLFW_KEY_4),
-        KeySpec(label = "5", code = ControlEventKeycode.GLFW_KEY_5),
-        KeySpec(label = "6", code = ControlEventKeycode.GLFW_KEY_6),
-        KeySpec(label = "7", code = ControlEventKeycode.GLFW_KEY_7),
-        KeySpec(label = "8", code = ControlEventKeycode.GLFW_KEY_8),
-        KeySpec(label = "9", code = ControlEventKeycode.GLFW_KEY_9),
-        KeySpec(label = "0", code = ControlEventKeycode.GLFW_KEY_0),
-        KeySpec(label = "-", code = ControlEventKeycode.GLFW_KEY_MINUS),
-        KeySpec(label = "+", code = ControlEventKeycode.GLFW_KEY_EQUAL),
-        KeySpec(label = "Backspace", code = ControlEventKeycode.GLFW_KEY_BACKSPACE, weight = 1.5f, aspect = 1.5f)
+        KeySpec("`", ControlEventKeycode.GLFW_KEY_GRAVE_ACCENT),
+        KeySpec("1", ControlEventKeycode.GLFW_KEY_1),
+        KeySpec("2", ControlEventKeycode.GLFW_KEY_2),
+        KeySpec("3", ControlEventKeycode.GLFW_KEY_3),
+        KeySpec("4", ControlEventKeycode.GLFW_KEY_4),
+        KeySpec("5", ControlEventKeycode.GLFW_KEY_5),
+        KeySpec("6", ControlEventKeycode.GLFW_KEY_6),
+        KeySpec("7", ControlEventKeycode.GLFW_KEY_7),
+        KeySpec("8", ControlEventKeycode.GLFW_KEY_8),
+        KeySpec("9", ControlEventKeycode.GLFW_KEY_9),
+        KeySpec("0", ControlEventKeycode.GLFW_KEY_0),
+        KeySpec("-", ControlEventKeycode.GLFW_KEY_MINUS),
+        KeySpec("=", ControlEventKeycode.GLFW_KEY_EQUAL),
+        KeySpec("⌫", ControlEventKeycode.GLFW_KEY_BACKSPACE, weight = 1.6f, isModifier = true)
     ),
-    //3
     listOf(
-        KeySpec(label = "Tab", code = ControlEventKeycode.GLFW_KEY_TAB, weight = 1.3f, aspect = 1.3f),
-        KeySpec(label = "Q", code = ControlEventKeycode.GLFW_KEY_Q),
-        KeySpec(label = "W", code = ControlEventKeycode.GLFW_KEY_W),
-        KeySpec(label = "E", code = ControlEventKeycode.GLFW_KEY_E),
-        KeySpec(label = "R", code = ControlEventKeycode.GLFW_KEY_R),
-        KeySpec(label = "T", code = ControlEventKeycode.GLFW_KEY_T),
-        KeySpec(label = "Y", code = ControlEventKeycode.GLFW_KEY_Y),
-        KeySpec(label = "U", code = ControlEventKeycode.GLFW_KEY_U),
-        KeySpec(label = "I", code = ControlEventKeycode.GLFW_KEY_I),
-        KeySpec(label = "O", code = ControlEventKeycode.GLFW_KEY_O),
-        KeySpec(label = "P", code = ControlEventKeycode.GLFW_KEY_P),
-        KeySpec(label = "[", code = ControlEventKeycode.GLFW_KEY_LEFT_BRACKET),
-        KeySpec(label = "]", code = ControlEventKeycode.GLFW_KEY_RIGHT_BRACKET),
-        KeySpec(label = "\\", code = ControlEventKeycode.GLFW_KEY_BACKSLASH, weight = 1.2f, aspect = 1.2f)
+        KeySpec("Tab", ControlEventKeycode.GLFW_KEY_TAB, weight = 1.35f, isModifier = true),
+        KeySpec("Q", ControlEventKeycode.GLFW_KEY_Q),
+        KeySpec("W", ControlEventKeycode.GLFW_KEY_W),
+        KeySpec("E", ControlEventKeycode.GLFW_KEY_E),
+        KeySpec("R", ControlEventKeycode.GLFW_KEY_R),
+        KeySpec("T", ControlEventKeycode.GLFW_KEY_T),
+        KeySpec("Y", ControlEventKeycode.GLFW_KEY_Y),
+        KeySpec("U", ControlEventKeycode.GLFW_KEY_U),
+        KeySpec("I", ControlEventKeycode.GLFW_KEY_I),
+        KeySpec("O", ControlEventKeycode.GLFW_KEY_O),
+        KeySpec("P", ControlEventKeycode.GLFW_KEY_P),
+        KeySpec("[", ControlEventKeycode.GLFW_KEY_LEFT_BRACKET),
+        KeySpec("]", ControlEventKeycode.GLFW_KEY_RIGHT_BRACKET),
+        KeySpec("\\", ControlEventKeycode.GLFW_KEY_BACKSLASH, weight = 1.25f)
     ),
-    //4
     listOf(
-        KeySpec(label = "Capslock", code = ControlEventKeycode.GLFW_KEY_CAPS_LOCK, weight = 1.4f, aspect = 1.4f),
-        KeySpec(label = "A", code = ControlEventKeycode.GLFW_KEY_A),
-        KeySpec(label = "S", code = ControlEventKeycode.GLFW_KEY_S),
-        KeySpec(label = "D", code = ControlEventKeycode.GLFW_KEY_D),
-        KeySpec(label = "F", code = ControlEventKeycode.GLFW_KEY_F),
-        KeySpec(label = "G", code = ControlEventKeycode.GLFW_KEY_G),
-        KeySpec(label = "H", code = ControlEventKeycode.GLFW_KEY_H),
-        KeySpec(label = "J", code = ControlEventKeycode.GLFW_KEY_J),
-        KeySpec(label = "K", code = ControlEventKeycode.GLFW_KEY_K),
-        KeySpec(label = "L", code = ControlEventKeycode.GLFW_KEY_L),
-        KeySpec(label = ";", code = ControlEventKeycode.GLFW_KEY_SEMICOLON),
-        KeySpec(label = "'", code = ControlEventKeycode.GLFW_KEY_APOSTROPHE),
-        KeySpec(label = "Enter", code = ControlEventKeycode.GLFW_KEY_ENTER, weight = 2.1f, aspect = 2.1f)
+        KeySpec("Caps", ControlEventKeycode.GLFW_KEY_CAPS_LOCK, weight = 1.5f, isModifier = true),
+        KeySpec("A", ControlEventKeycode.GLFW_KEY_A),
+        KeySpec("S", ControlEventKeycode.GLFW_KEY_S),
+        KeySpec("D", ControlEventKeycode.GLFW_KEY_D),
+        KeySpec("F", ControlEventKeycode.GLFW_KEY_F),
+        KeySpec("G", ControlEventKeycode.GLFW_KEY_G),
+        KeySpec("H", ControlEventKeycode.GLFW_KEY_H),
+        KeySpec("J", ControlEventKeycode.GLFW_KEY_J),
+        KeySpec("K", ControlEventKeycode.GLFW_KEY_K),
+        KeySpec("L", ControlEventKeycode.GLFW_KEY_L),
+        KeySpec(";", ControlEventKeycode.GLFW_KEY_SEMICOLON),
+        KeySpec("'", ControlEventKeycode.GLFW_KEY_APOSTROPHE),
+        KeySpec("Enter", ControlEventKeycode.GLFW_KEY_ENTER, weight = 2.0f, isModifier = true)
     ),
-    //5
     listOf(
-        KeySpec(label = "Shift", code = ControlEventKeycode.GLFW_KEY_LEFT_SHIFT, weight = 2f, aspect = 2f),
-        KeySpec(label = "Z", code = ControlEventKeycode.GLFW_KEY_Z),
-        KeySpec(label = "X", code = ControlEventKeycode.GLFW_KEY_X),
-        KeySpec(label = "C", code = ControlEventKeycode.GLFW_KEY_C),
-        KeySpec(label = "V", code = ControlEventKeycode.GLFW_KEY_V),
-        KeySpec(label = "B", code = ControlEventKeycode.GLFW_KEY_B),
-        KeySpec(label = "N", code = ControlEventKeycode.GLFW_KEY_N),
-        KeySpec(label = "M", code = ControlEventKeycode.GLFW_KEY_M),
-        KeySpec(label = ",", code = ControlEventKeycode.GLFW_KEY_COMMA),
-        KeySpec(label = ".", code = ControlEventKeycode.GLFW_KEY_PERIOD),
-        KeySpec(label = "/", code = ControlEventKeycode.GLFW_KEY_SLASH),
-        KeySpec(label = "Shift", code = ControlEventKeycode.GLFW_KEY_RIGHT_SHIFT, weight = 2.2f, aspect = 2.2f)
+        KeySpec("L-Shift", ControlEventKeycode.GLFW_KEY_LEFT_SHIFT, weight = 2.0f, isModifier = true),
+        KeySpec("Z", ControlEventKeycode.GLFW_KEY_Z),
+        KeySpec("X", ControlEventKeycode.GLFW_KEY_X),
+        KeySpec("C", ControlEventKeycode.GLFW_KEY_C),
+        KeySpec("V", ControlEventKeycode.GLFW_KEY_V),
+        KeySpec("B", ControlEventKeycode.GLFW_KEY_B),
+        KeySpec("N", ControlEventKeycode.GLFW_KEY_N),
+        KeySpec("M", ControlEventKeycode.GLFW_KEY_M),
+        KeySpec(",", ControlEventKeycode.GLFW_KEY_COMMA),
+        KeySpec(".", ControlEventKeycode.GLFW_KEY_PERIOD),
+        KeySpec("/", ControlEventKeycode.GLFW_KEY_SLASH),
+        KeySpec("R-Shift", ControlEventKeycode.GLFW_KEY_RIGHT_SHIFT, weight = 2.1f, isModifier = true)
     ),
-    //6
     listOf(
-        KeySpec(label = "Ctrl", code = ControlEventKeycode.GLFW_KEY_LEFT_CONTROL),
-        KeySpec(label = "", code = "", isSpacer = true),
-        KeySpec(label = "Alt", code = ControlEventKeycode.GLFW_KEY_LEFT_ALT),
-        KeySpec(label = "Space", code = ControlEventKeycode.GLFW_KEY_SPACE, weight = 7f, aspect = 7f),
-        KeySpec(label = "Alt", code = ControlEventKeycode.GLFW_KEY_RIGHT_ALT),
-        KeySpec(label = "", code = "", weight = 2f, aspect = 2f, isSpacer = true),
-        KeySpec(label = "Ctrl", code = ControlEventKeycode.GLFW_KEY_RIGHT_CONTROL)
+        KeySpec("L-Ctrl", ControlEventKeycode.GLFW_KEY_LEFT_CONTROL, weight = 1.2f, isModifier = true),
+        KeySpec("L-Alt", ControlEventKeycode.GLFW_KEY_LEFT_ALT, weight = 1.2f, isModifier = true),
+        KeySpec("Space", ControlEventKeycode.GLFW_KEY_SPACE, weight = 6.2f),
+        KeySpec("R-Alt", ControlEventKeycode.GLFW_KEY_RIGHT_ALT, weight = 1.2f, isModifier = true),
+        KeySpec("R-Ctrl", ControlEventKeycode.GLFW_KEY_RIGHT_CONTROL, weight = 1.2f, isModifier = true)
     )
 )
 
 private val EDIT_LAYOUT: List<List<KeySpec>> = listOf(
     listOf(
-        KeySpec(label = "Printf", code = ControlEventKeycode.GLFW_KEY_PRINT_SCREEN),
-        KeySpec(label = "Scroll", code = ControlEventKeycode.GLFW_KEY_SCROLL_LOCK),
-        KeySpec(label = "Pause", code = ControlEventKeycode.GLFW_KEY_PAUSE),
-        KeySpec(label = "", code = "", weight = 12.2f, isSpacer = true)
+        KeySpec("PrtSc", ControlEventKeycode.GLFW_KEY_PRINT_SCREEN),
+        KeySpec("ScrLk", ControlEventKeycode.GLFW_KEY_SCROLL_LOCK),
+        KeySpec("Pause", ControlEventKeycode.GLFW_KEY_PAUSE),
+        KeySpec("", "", weight = 4.4f, isSpacer = true)
     ),
     listOf(
-        KeySpec(label = "Insert", code = ControlEventKeycode.GLFW_KEY_INSERT),
-        KeySpec(label = "Home", code = ControlEventKeycode.GLFW_KEY_HOME),
-        KeySpec(label = "PgUp", code = ControlEventKeycode.GLFW_KEY_PAGE_UP),
-        KeySpec(label = "", code = "", weight = 7.8f, isSpacer = true),
-        KeySpec(label = "Num lk", code = ControlEventKeycode.GLFW_KEY_NUM_LOCK),
-        KeySpec(label = "/", code = ControlEventKeycode.GLFW_KEY_KP_DIVIDE),
-        KeySpec(label = "*", code = ControlEventKeycode.GLFW_KEY_KP_MULTIPLY),
-        KeySpec(label = "-", code = ControlEventKeycode.GLFW_KEY_KP_SUBTRACT)
+        KeySpec("Ins", ControlEventKeycode.GLFW_KEY_INSERT),
+        KeySpec("Home", ControlEventKeycode.GLFW_KEY_HOME),
+        KeySpec("PgUp", ControlEventKeycode.GLFW_KEY_PAGE_UP),
+        KeySpec("", "", weight = 0.4f, isSpacer = true),
+        KeySpec("NumLk", ControlEventKeycode.GLFW_KEY_NUM_LOCK, isModifier = true),
+        KeySpec("/", ControlEventKeycode.GLFW_KEY_KP_DIVIDE),
+        KeySpec("*", ControlEventKeycode.GLFW_KEY_KP_MULTIPLY),
+        KeySpec("-", ControlEventKeycode.GLFW_KEY_KP_SUBTRACT)
     ),
     listOf(
-        KeySpec(label = "Delete", code = ControlEventKeycode.GLFW_KEY_DELETE),
-        KeySpec(label = "End", code = ControlEventKeycode.GLFW_KEY_END),
-        KeySpec(label = "PgDn", code = ControlEventKeycode.GLFW_KEY_PAGE_DOWN),
-        KeySpec(label = "", code = "", weight = 7.8f, isSpacer = true),
-        KeySpec(label = "7", code = ControlEventKeycode.GLFW_KEY_KP_7),
-        KeySpec(label = "8", code = ControlEventKeycode.GLFW_KEY_KP_8),
-        KeySpec(label = "9", code = ControlEventKeycode.GLFW_KEY_KP_9),
-        KeySpec(label = "+", code = ControlEventKeycode.GLFW_KEY_KP_ADD)
+        KeySpec("Del", ControlEventKeycode.GLFW_KEY_DELETE, isModifier = true),
+        KeySpec("End", ControlEventKeycode.GLFW_KEY_END),
+        KeySpec("PgDn", ControlEventKeycode.GLFW_KEY_PAGE_DOWN),
+        KeySpec("", "", weight = 0.4f, isSpacer = true),
+        KeySpec("7", ControlEventKeycode.GLFW_KEY_KP_7),
+        KeySpec("8", ControlEventKeycode.GLFW_KEY_KP_8),
+        KeySpec("9", ControlEventKeycode.GLFW_KEY_KP_9),
+        KeySpec("+", ControlEventKeycode.GLFW_KEY_KP_ADD)
     ),
     listOf(
-        KeySpec(label = "", code = "", weight = 11f, isSpacer = true),
-        KeySpec(label = "4", code = ControlEventKeycode.GLFW_KEY_KP_4),
-        KeySpec(label = "5", code = ControlEventKeycode.GLFW_KEY_KP_5),
-        KeySpec(label = "6", code = ControlEventKeycode.GLFW_KEY_KP_6),
-        KeySpec(label = "", code = "", isSpacer = true)
+        KeySpec("", "", weight = 3.4f, isSpacer = true),
+        KeySpec("4", ControlEventKeycode.GLFW_KEY_KP_4),
+        KeySpec("5", ControlEventKeycode.GLFW_KEY_KP_5),
+        KeySpec("6", ControlEventKeycode.GLFW_KEY_KP_6),
+        KeySpec("", "", weight = 1f, isSpacer = true)
     ),
     listOf(
-        KeySpec(label = "", code = "", isSpacer = true),
-        KeySpec(label = "↑", code = ControlEventKeycode.GLFW_KEY_UP),
-        KeySpec(label = "", code = "", 8.8f, isSpacer = true),
-        KeySpec(label = "1", code = ControlEventKeycode.GLFW_KEY_KP_1),
-        KeySpec(label = "2", code = ControlEventKeycode.GLFW_KEY_KP_2),
-        KeySpec(label = "3", code = ControlEventKeycode.GLFW_KEY_KP_3),
-        KeySpec(label = "Enter", code = ControlEventKeycode.GLFW_KEY_KP_ENTER)
+        KeySpec("", "", weight = 1f, isSpacer = true),
+        KeySpec("↑", ControlEventKeycode.GLFW_KEY_UP, isModifier = true),
+        KeySpec("", "", weight = 1.4f, isSpacer = true),
+        KeySpec("1", ControlEventKeycode.GLFW_KEY_KP_1),
+        KeySpec("2", ControlEventKeycode.GLFW_KEY_KP_2),
+        KeySpec("3", ControlEventKeycode.GLFW_KEY_KP_3),
+        KeySpec("KP-↵", ControlEventKeycode.GLFW_KEY_KP_ENTER, isModifier = true)
     ),
     listOf(
-        KeySpec(label = "←", code = ControlEventKeycode.GLFW_KEY_LEFT),
-        KeySpec(label = "↓", code = ControlEventKeycode.GLFW_KEY_DOWN),
-        KeySpec(label = "→", code = ControlEventKeycode.GLFW_KEY_RIGHT),
-        KeySpec(label = "", code = "", weight = 8.8f, isSpacer = true),
-        KeySpec(label = "0", code = ControlEventKeycode.GLFW_KEY_KP_0),
-        KeySpec(label = ".", code = ControlEventKeycode.GLFW_KEY_KP_DECIMAL),
-        KeySpec(label = "", code = "", isSpacer = true)
+        KeySpec("←", ControlEventKeycode.GLFW_KEY_LEFT, isModifier = true),
+        KeySpec("↓", ControlEventKeycode.GLFW_KEY_DOWN, isModifier = true),
+        KeySpec("→", ControlEventKeycode.GLFW_KEY_RIGHT, isModifier = true),
+        KeySpec("", "", weight = 0.4f, isSpacer = true),
+        KeySpec("0", ControlEventKeycode.GLFW_KEY_KP_0, weight = 2f),
+        KeySpec(".", ControlEventKeycode.GLFW_KEY_KP_DECIMAL),
+        KeySpec("", "", weight = 1f, isSpacer = true)
     )
 )
 
 /**
- * 虚拟键盘对话框，展示一个包含主要按键的键盘
- * @param onSwitch [isTapMode] 为 `false` 时，触摸按键的回调函数
- * @param onTap [isTapMode] 为 `true` 时，点击按键的回调函数
+ * HuTao Tactile Cyber Deck keyboard modal.
+ * Preserves full call-site compatibility while replacing the generic Zalith tab pager
+ * with a crisp zero-lag mechanical key deck, quick sticky modifiers, and F3+ debug macros.
  */
 @Composable
 fun Keyboard(
@@ -248,43 +319,99 @@ fun Keyboard(
     onSwitch: (key: String, pressed: Boolean) -> Unit = { _, _ -> },
     onTap: (key: String) -> Unit = {}
 ) {
-    val tabs = remember {
+    val latchedKeys = remember { mutableStateMapOf<String, Boolean>() }
+    val scope = rememberCoroutineScope()
+    var selectedDeck by remember { mutableIntStateOf(0) }
+    val currentOnSwitch by rememberUpdatedState(onSwitch)
+    val currentOnTap by rememberUpdatedState(onTap)
+
+    val tabs = if (isTapMode) {
         listOf(
-            TabItem("①"),
-            TabItem("②")
+            stringResource(R.string.keyboard_tab_qwerty),
+            stringResource(R.string.keyboard_tab_nav_numpad)
+        )
+    } else {
+        listOf(
+            stringResource(R.string.keyboard_tab_qwerty),
+            stringResource(R.string.keyboard_tab_nav_numpad),
+            stringResource(R.string.keyboard_tab_macros)
         )
     }
 
-    KeyboardNavDialog(
-        tabs = tabs,
+    CyberDeckDialogFrame(
+        tabTitles = tabs,
+        selectedTab = selectedDeck.coerceIn(0, tabs.lastIndex),
+        onTabSelected = { selectedDeck = it },
+        showQuickModifiers = true,
+        isLatched = { code -> latchedKeys[code] == true },
+        activeLatchCount = latchedKeys.count { it.value },
+        onToggleModifier = { code ->
+            if (isTapMode) {
+                currentOnTap(code)
+            } else {
+                val next = !(latchedKeys[code] ?: false)
+                if (next) latchedKeys[code] = true else latchedKeys.remove(code)
+                currentOnSwitch(code, next)
+            }
+        },
+        onReleaseAllModifiers = {
+            latchedKeys.keys.toList().forEach { code ->
+                currentOnSwitch(code, false)
+            }
+            latchedKeys.clear()
+        },
         onDismissRequest = onDismissRequest
     ) { page ->
         when (page) {
-            0 -> {
-                MainKeyboardArea(
-                    modifier = Modifier.padding(all = 12.dp),
-                    isTapMode = isTapMode,
-                    onTap = onTap,
-                    onSwitch = onSwitch
-                )
-            }
-            1 -> {
-                EditingKeyboardArea(
-                    modifier = Modifier.padding(all = 12.dp),
-                    isTapMode = isTapMode,
-                    onTap = onTap,
-                    onSwitch = onSwitch
-                )
-            }
+            0 -> KeyGridArea(
+                layout = MAIN_LAYOUT,
+                isTapMode = isTapMode,
+                isSelected = { code -> latchedKeys[code] == true },
+                onPressChanged = { code, pressed ->
+                    if (!isTapMode) {
+                        if (pressed) latchedKeys[code] = true else latchedKeys.remove(code)
+                        currentOnSwitch(code, pressed)
+                    }
+                },
+                onTap = { code ->
+                    currentOnTap(code)
+                }
+            )
+            1 -> KeyGridArea(
+                layout = EDIT_LAYOUT,
+                isTapMode = isTapMode,
+                isSelected = { code -> latchedKeys[code] == true },
+                onPressChanged = { code, pressed ->
+                    if (!isTapMode) {
+                        if (pressed) latchedKeys[code] = true else latchedKeys.remove(code)
+                        currentOnSwitch(code, pressed)
+                    }
+                },
+                onTap = { code ->
+                    currentOnTap(code)
+                }
+            )
+            else -> CyberMacroDeck(
+                onFireMacro = { macro ->
+                    scope.launch {
+                        macro.chordKeys.forEach { key ->
+                            currentOnSwitch(key, true)
+                            delay(25L)
+                        }
+                        delay(55L)
+                        macro.chordKeys.asReversed().forEach { key ->
+                            currentOnSwitch(key, false)
+                            delay(20L)
+                        }
+                    }
+                }
+            )
         }
     }
 }
 
 /**
- * 虚拟键盘对话框，展示一个包含主要按键的键盘，主要用于手柄键值绑定
- * @param selectedKeys 当前键绑定的所有键值
- * @param onKeyAdd 绑定新的键值
- * @param onKeyRemove 解绑键值
+ * Gamepad key-binding keyboard modal with HuTao Cyber Deck chrome.
  */
 @Composable
 fun GamepadBindingKeyboard(
@@ -293,70 +420,60 @@ fun GamepadBindingKeyboard(
     onKeyRemove: (String) -> Unit,
     onDismissRequest: () -> Unit
 ) {
-    val tabs = remember {
-        listOf(
-            TabItem("①"),
-            TabItem("②"),
-            TabItem("③")
-        )
-    }
-
     val currentSelectedKeys by rememberUpdatedState(selectedKeys)
     val currentOnKeyAdd by rememberUpdatedState(onKeyAdd)
     val currentOnKeyRemove by rememberUpdatedState(onKeyRemove)
 
+    var selectedDeck by remember { mutableIntStateOf(0) }
     var refreshed by remember { mutableStateOf(false) }
 
-    fun onKeyTap(key: String) {
-        if (currentSelectedKeys.contains(key)) currentOnKeyRemove(key)
-        else currentOnKeyAdd(key)
-        refreshed = refreshed.not()
+    fun toggleBinding(key: String) {
+        if (currentSelectedKeys.contains(key)) {
+            currentOnKeyRemove(key)
+        } else {
+            currentOnKeyAdd(key)
+        }
+        refreshed = !refreshed
     }
 
-    KeyboardNavDialog(
-        tabs = tabs,
+    val tabs = listOf(
+        stringResource(R.string.keyboard_tab_qwerty),
+        stringResource(R.string.keyboard_tab_nav_numpad),
+        stringResource(R.string.keyboard_tab_mouse)
+    )
+
+    CyberDeckDialogFrame(
+        tabTitles = tabs,
+        selectedTab = selectedDeck,
+        onTabSelected = { selectedDeck = it },
+        showQuickModifiers = false,
+        isLatched = { false },
+        activeLatchCount = 0,
+        onToggleModifier = {},
+        onReleaseAllModifiers = {},
         onDismissRequest = onDismissRequest
     ) { page ->
         when (page) {
-            0 -> {
-                MainKeyboardArea(
-                    modifier = Modifier.padding(all = 12.dp),
-                    isTapMode = true,
-                    onTap = { key ->
-                        onKeyTap(key)
-                    },
-                    onSwitch = { _, _ -> },
-                    refreshed = refreshed,
-                    isSelected = { key ->
-                        currentSelectedKeys.contains(key)
-                    }
-                )
-            }
-            1 -> {
-                EditingKeyboardArea(
-                    modifier = Modifier.padding(all = 12.dp),
-                    isTapMode = true,
-                    onTap = { key ->
-                        onKeyTap(key)
-                    },
-                    onSwitch = { _, _ -> },
-                    refreshed = refreshed,
-                    isSelected = { key ->
-                        currentSelectedKeys.contains(key)
-                    }
-                )
-            }
-            2 -> {
-                GamepadSpecialArea(
-                    onTap = { key ->
-                        onKeyTap(key)
-                    },
-                    refreshed = refreshed,
-                    isSelected = { key ->
-                        currentSelectedKeys.contains(key)
-                    }
-                )
-            }
+            0 -> KeyGridArea(
+                layout = MAIN_LAYOUT,
+                isTapMode = true,
+                refreshed = refreshed,
+                isSelected = { currentSelectedKeys.contains(it) },
+                onTap = ::toggleBinding
+            )
+            1 -> KeyGridArea(
+                layout = EDIT_LAYOUT,
+                isTapMode = true,
+                refreshed = refreshed,
+                isSelected = { currentSelectedKeys.contains(it) },
+                onTap = ::toggleBinding
+            )
+            2 -> GamepadSpecialArea(
+                modifier = Modifier.fillMaxSize(),
+                onTap = ::toggleBinding,
+                refreshed = refreshed,
+                isSelected = { currentSelectedKeys.contains(it) }
+            )
         }
     }
 }
@@ -380,67 +497,52 @@ fun GamepadSpecialArea(
         contentPadding = PaddingValues(all = 12.dp),
         state = scrollState
     ) {
-        //鼠标左键
         item {
             val selected = remember(refreshed) { isSelected(ControlEventKeycode.GLFW_MOUSE_BUTTON_LEFT) }
             InfoLayoutTextItem(
                 modifier = Modifier.fillMaxWidth(),
                 title = stringResource(R.string.control_editor_edit_event_launcher_mouse_left),
-                onClick = {
-                    onTap(ControlEventKeycode.GLFW_MOUSE_BUTTON_LEFT)
-                },
+                onClick = { onTap(ControlEventKeycode.GLFW_MOUSE_BUTTON_LEFT) },
                 showArrow = false,
                 selected = selected
             )
         }
-        //鼠标中键
         item {
             val selected = remember(refreshed) { isSelected(ControlEventKeycode.GLFW_MOUSE_BUTTON_MIDDLE) }
             InfoLayoutTextItem(
                 modifier = Modifier.fillMaxWidth(),
                 title = stringResource(R.string.control_editor_edit_event_launcher_mouse_middle),
-                onClick = {
-                    onTap(ControlEventKeycode.GLFW_MOUSE_BUTTON_MIDDLE)
-                },
+                onClick = { onTap(ControlEventKeycode.GLFW_MOUSE_BUTTON_MIDDLE) },
                 showArrow = false,
                 selected = selected
             )
         }
-        //鼠标右键
         item {
             val selected = remember(refreshed) { isSelected(ControlEventKeycode.GLFW_MOUSE_BUTTON_RIGHT) }
             InfoLayoutTextItem(
                 modifier = Modifier.fillMaxWidth(),
                 title = stringResource(R.string.control_editor_edit_event_launcher_mouse_right),
-                onClick = {
-                    onTap(ControlEventKeycode.GLFW_MOUSE_BUTTON_RIGHT)
-                },
+                onClick = { onTap(ControlEventKeycode.GLFW_MOUSE_BUTTON_RIGHT) },
                 showArrow = false,
                 selected = selected
             )
         }
-        //单次鼠标滚轮上
         item {
             val selected = remember(refreshed) { isSelected(SPECIAL_KEY_MOUSE_SCROLL_UP) }
             InfoLayoutTextItem(
                 modifier = Modifier.fillMaxWidth(),
                 title = stringResource(R.string.control_editor_edit_event_launcher_mouse_scroll_up_single),
-                onClick = {
-                    onTap(SPECIAL_KEY_MOUSE_SCROLL_UP)
-                },
+                onClick = { onTap(SPECIAL_KEY_MOUSE_SCROLL_UP) },
                 showArrow = false,
                 selected = selected
             )
         }
-        //单次鼠标滚轮下
         item {
             val selected = remember(refreshed) { isSelected(SPECIAL_KEY_MOUSE_SCROLL_DOWN) }
             InfoLayoutTextItem(
                 modifier = Modifier.fillMaxWidth(),
                 title = stringResource(R.string.control_editor_edit_event_launcher_mouse_scroll_down_single),
-                onClick = {
-                    onTap(SPECIAL_KEY_MOUSE_SCROLL_DOWN)
-                },
+                onClick = { onTap(SPECIAL_KEY_MOUSE_SCROLL_DOWN) },
                 showArrow = false,
                 selected = selected
             )
@@ -449,61 +551,138 @@ fun GamepadSpecialArea(
 }
 
 @Composable
-private fun KeyboardNavDialog(
-    tabs: List<TabItem>,
+private fun CyberDeckDialogFrame(
+    tabTitles: List<String>,
+    selectedTab: Int,
+    onTabSelected: (Int) -> Unit,
+    showQuickModifiers: Boolean,
+    isLatched: (String) -> Boolean,
+    activeLatchCount: Int,
+    onToggleModifier: (String) -> Unit,
+    onReleaseAllModifiers: () -> Unit,
     onDismissRequest: () -> Unit,
     pageContent: @Composable (Int) -> Unit
 ) {
-    val pagerState = rememberPagerState(pageCount = { tabs.size })
-    var selectedTabIndex by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(selectedTabIndex) {
-        pagerState.animateScrollToPage(selectedTabIndex)
-    }
-    LaunchedEffect(pagerState.currentPage, pagerState.isScrollInProgress) {
-        if (!pagerState.isScrollInProgress) {
-            selectedTabIndex = pagerState.currentPage
-        }
-    }
-
     AppDialog(
         onDismissRequest = onDismissRequest,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false
-        )
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth(0.75f),
-            shadowElevation = 3.dp,
-            shape = MaterialTheme.shapes.extraLarge,
-            color = cardColor(false),
-            contentColor = onCardColor(),
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .padding(vertical = 10.dp),
+            shape = RoundedCornerShape(18.dp),
+            color = DeckFrameColor,
+            contentColor = KeycapTextColor,
+            border = BorderStroke(1.5.dp, DeckBorderColor),
+            tonalElevation = 8.dp
         ) {
-            Column {
-                //顶贴标签栏
-                SecondaryTabRow(
-                    selectedTabIndex = selectedTabIndex,
-                    containerColor = cardTitleColor()
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Header Console Bar
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(DeckHeaderColor)
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    tabs.forEachIndexed { index, item ->
-                        Tab(
-                            selected = index == selectedTabIndex,
-                            onClick = {
-                                selectedTabIndex = index
-                            },
-                            text = {
-                                MarqueeText(text = item.title)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        tabTitles.forEachIndexed { idx, title ->
+                            val selected = idx == selectedTab
+                            Surface(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { onTabSelected(idx) },
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (selected) KeycapPressedColor else KeycapDefaultColor,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (selected) KeycapAccentBorder else KeycapBevelBorder
+                                )
+                            ) {
+                                Text(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    text = title,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = KeycapTextColor
+                                )
                             }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.weight(1f))
+
+                    if (showQuickModifiers) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            QUICK_MODIFIERS.forEach { modSpec ->
+                                val active = isLatched(modSpec.code)
+                                Surface(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .clickable { onToggleModifier(modSpec.code) },
+                                    shape = RoundedCornerShape(7.dp),
+                                    color = if (active) KeycapPressedColor else KeycapModifierColor,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (active) KeycapAccentBorder else KeycapBevelBorder
+                                    )
+                                ) {
+                                    Text(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        text = modSpec.label,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (active) Color.White else KeycapMutedText
+                                    )
+                                }
+                            }
+                            if (activeLatchCount > 0) {
+                                Surface(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(7.dp))
+                                        .clickable(onClick = onReleaseAllModifiers),
+                                    shape = RoundedCornerShape(7.dp),
+                                    color = Color(0xFF4C1C22),
+                                    border = BorderStroke(1.dp, KeycapAccentBorder)
+                                ) {
+                                    Text(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        text = stringResource(R.string.keyboard_release_all, activeLatchCount),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = KeycapAccentBorder
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    IconButton(
+                        modifier = Modifier.size(30.dp),
+                        onClick = onDismissRequest
+                    ) {
+                        Icon(
+                            modifier = Modifier.size(18.dp),
+                            painter = painterResource(R.drawable.ic_close),
+                            contentDescription = stringResource(R.string.generic_close),
+                            tint = KeycapTextColor
                         )
                     }
                 }
 
-                HorizontalPager(
-                    state = pagerState,
-//                    userScrollEnabled = false,
-                    modifier = Modifier.fillMaxWidth()
-                ) { page ->
-                    pageContent(page)
+                // Body Area with explicit fixed height (zero IntrinsicSize recomposition overhead)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(270.dp)
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                ) {
+                    pageContent(selectedTab)
                 }
             }
         }
@@ -511,86 +690,64 @@ private fun KeyboardNavDialog(
 }
 
 @Composable
-private fun MainKeyboardArea(
-    modifier: Modifier = Modifier,
+private fun KeyGridArea(
+    layout: List<List<KeySpec>>,
     isTapMode: Boolean,
-    onTap: (String) -> Unit,
-    onSwitch: (String, Boolean) -> Unit,
     refreshed: Any? = null,
-    isSelected: (String) -> Boolean = { false }
+    isSelected: (String) -> Boolean = { false },
+    onPressChanged: (String, Boolean) -> Unit = { _, _ -> },
+    onTap: (String) -> Unit = {}
 ) {
     Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically)
     ) {
-        MAIN_LAYOUT.forEach { row ->
-            KeyboardRow(
-                row = row,
+        layout.forEach { rowKeys ->
+            CyberKeyboardRow(
+                keys = rowKeys,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
                 isTapMode = isTapMode,
-                onTap = onTap,
-                onSwitch = onSwitch,
                 refreshed = refreshed,
-                isSelected = isSelected
+                isSelected = isSelected,
+                onPressChanged = onPressChanged,
+                onTap = onTap
             )
         }
     }
 }
 
 @Composable
-private fun EditingKeyboardArea(
+private fun CyberKeyboardRow(
+    keys: List<KeySpec>,
     modifier: Modifier = Modifier,
     isTapMode: Boolean,
-    onTap: (String) -> Unit,
-    onSwitch: (String, Boolean) -> Unit,
     refreshed: Any? = null,
-    isSelected: (String) -> Boolean = { false }
-) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        EDIT_LAYOUT.forEach { row ->
-            KeyboardRow(
-                row = row,
-                isTapMode = isTapMode,
-                onTap = onTap,
-                onSwitch = onSwitch,
-                refreshed = refreshed,
-                isSelected = isSelected
-            )
-        }
-    }
-}
-
-@Composable
-private fun KeyboardRow(
-    row: List<KeySpec>,
-    isTapMode: Boolean,
-    onTap: (String) -> Unit,
-    onSwitch: (String, Boolean) -> Unit,
-    refreshed: Any? = null,
-    isSelected: (String) -> Boolean
+    isSelected: (String) -> Boolean = { false },
+    onPressChanged: (String, Boolean) -> Unit = { _, _ -> },
+    onTap: (String) -> Unit = {}
 ) {
     Row(
-        modifier = Modifier.height(IntrinsicSize.Min),
+        modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        row.forEach { key ->
-            if (key.isSpacer || key.label.isEmpty()) {
-                Spacer(
-                    modifier = Modifier.weight(key.weight)
-                )
+        keys.forEach { keySpec ->
+            if (keySpec.isSpacer) {
+                Spacer(modifier = Modifier.weight(keySpec.weight))
             } else {
-                KeyButton(
-                    modifier = Modifier.weight(key.weight),
-                    name = key.label,
-                    identifier = key.code,
+                CyberKeyCap(
+                    label = keySpec.label,
+                    code = keySpec.code,
+                    isModifier = keySpec.isModifier,
                     isTapMode = isTapMode,
-                    onTap = onTap,
-                    onSwitch = onSwitch,
                     refreshed = refreshed,
                     isSelected = isSelected,
-                    aspectRatio = key.aspect
+                    modifier = Modifier
+                        .weight(keySpec.weight)
+                        .fillMaxSize(),
+                    onPressChanged = onPressChanged,
+                    onTap = onTap
                 )
             }
         }
@@ -598,69 +755,139 @@ private fun KeyboardRow(
 }
 
 @Composable
-private fun KeyButton(
+private fun CyberKeyCap(
+    label: String,
+    code: String,
+    isModifier: Boolean,
     modifier: Modifier = Modifier,
-    name: String,
-    identifier: String,
     isTapMode: Boolean,
-    onTap: (identifier: String) -> Unit,
-    onSwitch: (identifier: String, pressed: Boolean) -> Unit,
     refreshed: Any? = null,
-    isSelected: (String) -> Boolean,
-    color: Color = itemColor(false),
-    contentColor: Color = onItemColor(),
-    shape: Shape = MaterialTheme.shapes.medium,
-    borderColor: Color = MaterialTheme.colorScheme.primary,
-    style: TextStyle = MaterialTheme.typography.labelSmall,
-    maxFontSize: TextUnit = style.fontSize,
-    aspectRatio: Float = 1f
+    isSelected: (String) -> Boolean = { false },
+    onPressChanged: (String, Boolean) -> Unit = { _, _ -> },
+    onTap: (String) -> Unit = {}
 ) {
-    /**
-     * 当前按钮是否为按下的状态
-     */
-    val isSelected = remember(refreshed) { isSelected(identifier) }
     var pressed by remember { mutableStateOf(false) }
-    val currentOnTap by rememberUpdatedState(onTap)
-    val currentOnSwitch by rememberUpdatedState(onSwitch)
+    val selected = remember(refreshed, isTapMode) { isSelected(code) }
+    val active = if (isTapMode) selected else (pressed || selected)
 
-    val borderWidth by animateDpAsState(
-        if (pressed || isSelected) 2.dp
-        else (-1).dp
-    )
+    val capFill = when {
+        active -> KeycapPressedColor
+        isModifier -> KeycapModifierColor
+        else -> KeycapDefaultColor
+    }
+    val capBorder = if (active) KeycapAccentBorder else KeycapBevelBorder
+    val baseModifier = modifier
+        .clip(RoundedCornerShape(8.dp))
+        .let { m ->
+            if (isTapMode) {
+                m.clickable { onTap(code) }
+            } else {
+                m.pointerInput(code) {
+                    detectTapGestures(
+                        onPress = {
+                            pressed = true
+                            onPressChanged(code, true)
+                            try {
+                                awaitRelease()
+                            } finally {
+                                pressed = false
+                                onPressChanged(code, false)
+                            }
+                        }
+                    )
+                }
+            }
+        }
 
     Surface(
-        modifier = modifier
-            .aspectRatio(aspectRatio)
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onTap = {
-                        if (isTapMode) {
-                            currentOnTap(identifier)
-                        } else {
-                            pressed = !pressed
-                            currentOnSwitch(identifier, pressed)
-                        }
-                    }
-                )
-            }
-            .border(
-                width = borderWidth,
-                color = borderColor,
-                shape = shape
-            ),
-        color = color,
-        contentColor = contentColor,
-        shape = shape
+        modifier = baseModifier,
+        shape = RoundedCornerShape(8.dp),
+        color = capFill,
+        border = BorderStroke(if (active) 1.5.dp else 1.dp, capBorder),
+        contentColor = if (active) Color.White else KeycapTextColor
     ) {
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 3.dp, vertical = 2.dp),
             contentAlignment = Alignment.Center
         ) {
-            MarqueeText(
-                text = name,
-                autoSize = TextAutoSize.StepBased(maxFontSize = maxFontSize),
-                style = style,
+            Text(
+                text = label,
+                maxLines = 1,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = if (isModifier || active) FontWeight.Bold else FontWeight.Medium
+                ),
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = 8.sp,
+                    maxFontSize = 13.sp,
+                    stepSize = 1.sp
+                )
             )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CyberMacroDeck(
+    onFireMacro: (CyberMacroSpec) -> Unit
+) {
+    var lastTriggered by remember { mutableStateOf<String?>(null) }
+    val scroll = rememberScrollState()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(scroll)
+            .padding(4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.keyboard_macro_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = KeycapMutedText
+        )
+
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            MINECRAFT_MACROS.forEach { macro ->
+                val isRecent = lastTriggered == macro.comboLabel
+                Surface(
+                    modifier = Modifier
+                        .width(172.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable {
+                            lastTriggered = macro.comboLabel
+                            onFireMacro(macro)
+                        },
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isRecent) Color(0xFF471F24) else KeycapModifierColor,
+                    border = BorderStroke(1.dp, if (isRecent) KeycapAccentBorder else KeycapBevelBorder)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = macro.comboLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = KeycapAccentBorder
+                        )
+                        Text(
+                            text = stringResource(macro.titleRes),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = KeycapTextColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
         }
     }
 }

@@ -1,0 +1,8 @@
+HSPLcom/hutao/launcher/**;->**(**)**
+HSPLcom/movtery/petlib/**;->**(**)**
+HSPLcom/movtery/layer_controller/**;->**(**)**
+HSPLcom/movtery/inputmap/**;->**(**)**
+HSPLandroidx/compose/runtime/**;->**(**)**
+HSPLandroidx/compose/ui/**;->**(**)**
+HSPLandroidx/compose/foundation/**;->**(**)**
+HSPLandroidx/compose/material3/**;->**(**)**

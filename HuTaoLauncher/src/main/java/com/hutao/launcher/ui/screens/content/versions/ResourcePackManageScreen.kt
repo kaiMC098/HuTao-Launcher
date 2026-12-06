@@ -492,10 +492,9 @@ private fun ResourcePackHeader(
                 )
 
                 AnimatedVisibility(
-                    modifier = Modifier.height(IntrinsicSize.Min),
                     visible = isFilesSelected
                 ) {
-                    Row {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = onDeleteAll,
                             enabled = enabled,
@@ -531,9 +530,7 @@ private fun ResourcePackHeader(
                         Spacer(modifier = Modifier.width(6.dp))
 
                         VerticalDivider(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .padding(vertical = 12.dp),
+                            modifier = Modifier.height(24.dp),
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
                         )
 
@@ -683,18 +680,15 @@ private fun ResourcePackItemLayout(
     shape: Shape = MaterialTheme.shapes.large,
     updateOperation: (ResourcePackOperation) -> Unit
 ) {
-    val borderWidth by animateDpAsState(
-        if (selected) 2.dp
-        else (-1).dp
-    )
-
     Surface(
         modifier = modifier
             .listItemScale()
-            .border(
-                width = borderWidth,
-                color = borderColor,
-                shape = shape
+            .then(
+                if (selected) Modifier.border(
+                    width = 2.dp,
+                    color = borderColor,
+                    shape = shape
+                ) else Modifier
             ),
         onClick = onClick,
         shape = shape,

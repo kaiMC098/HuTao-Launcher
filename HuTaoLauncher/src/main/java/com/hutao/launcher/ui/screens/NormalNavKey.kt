@@ -186,6 +186,10 @@ sealed interface NormalNavKey : TitledNavKey {
     @Serializable data object SearchId : NormalNavKey {
         @Contextual override val title: AndroidStringText = androidText(R.string.download_category_by_id)
     }
+    /** Fix-Lag Modpack Synthesizer */
+    @Serializable data object FixLagModpack : NormalNavKey {
+        @Contextual override val title: AndroidStringText = androidText(R.string.download_category_fix_lag)
+    }
     /** 收藏屏幕 */
     @Serializable data object Favorites : NormalNavKey {
         @Contextual override val title: AndroidStringText = androidText(R.string.download_category_favorites)

@@ -58,6 +58,7 @@ import com.hutao.launcher.ui.screens.NestedNavKey
 import com.hutao.launcher.ui.screens.NormalNavKey
 import com.hutao.launcher.ui.screens.TitledNavKey
 import com.hutao.launcher.ui.screens.content.download.DownloadFavoritesScreen
+import com.hutao.launcher.ui.screens.content.download.DownloadFixLagScreen
 import com.hutao.launcher.ui.screens.content.download.DownloadGameScreen
 import com.hutao.launcher.ui.screens.content.download.DownloadModPackScreen
 import com.hutao.launcher.ui.screens.content.download.DownloadModScreen
@@ -166,6 +167,7 @@ private fun TabMenu(
         listOf(
             CategoryItem(backScreenViewModel.downloadGameScreen, { CategoryIcon(R.drawable.ic_sports_esports_outlined, R.string.download_category_game) }, R.string.download_category_game),
             CategoryItem(backScreenViewModel.downloadModPackScreen, { CategoryIcon(R.drawable.ic_package_2_outlined, R.string.download_category_modpack) }, R.string.download_category_modpack),
+            CategoryItem(NormalNavKey.FixLagModpack, { CategoryIcon(R.drawable.ic_rocket_launch_filled, R.string.download_category_fix_lag) }, R.string.download_category_fix_lag),
             CategoryItem(backScreenViewModel.downloadModScreen, { CategoryIcon(R.drawable.ic_extension_outlined, R.string.download_category_mod) }, R.string.download_category_mod, division = true),
             CategoryItem(backScreenViewModel.downloadResourcePackScreen, { CategoryIcon(R.drawable.ic_format_paint_outlined, R.string.download_category_resource_pack) }, R.string.download_category_resource_pack),
             CategoryItem(backScreenViewModel.downloadSavesScreen, { CategoryIcon(R.drawable.ic_public, R.string.download_category_saves) }, R.string.download_category_saves),
@@ -333,6 +335,14 @@ private fun NavigationUI(
                         openLink = { link ->
                             eventViewModel.sendEvent(EventViewModel.Event.OpenLink(link))
                         }
+                    )
+                }
+                entry<NormalNavKey.FixLagModpack> {
+                    DownloadFixLagScreen(
+                        mainScreenKey = backScreenViewModel.mainScreen.currentKey,
+                        downloadScreenKey = backScreenViewModel.downloadScreen.currentKey,
+                        eventViewModel = eventViewModel,
+                        submitError = submitError
                     )
                 }
                 entry<NestedNavKey.DownloadFavorites> { key ->

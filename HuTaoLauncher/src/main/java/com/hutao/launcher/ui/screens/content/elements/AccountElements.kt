@@ -1436,8 +1436,17 @@ fun ChangeSkinDialog(
         }
     }
 
+    var localCapeRevision by remember { mutableStateOf(0) }
+    var showBackPreview by remember { mutableStateOf(false) }
+
     // 加载披风
-    val previewCape by produceState<ByteArray?>(null, currentCapeToLoad, availableCapes) {
+    val previewCape by produceState<ByteArray?>(null, currentCapeToLoad, availableCapes, localCapeRevision) {
+        if (account.isLocalAccount()) {
+            value = withContext(Dispatchers.IO) {
+                account.getCapeFile().takeIf { it.exists() }?.readBytes()
+            }
+            return@produceState
+        }
         if (!account.isMicrosoftAccount()) return@produceState
 
         value = withContext(Dispatchers.IO) {
@@ -1536,8 +1545,10 @@ fun ChangeSkinDialog(
                                 skin = previewSkin,
                                 cape = previewCape,
                                 arm = previewArm,
+                                yaw = if (showBackPreview) Math.toRadians(165.0).toFloat() else Math.toRadians(25.0).toFloat(),
                                 animation = PetAnimation.Walking,
                                 animationSpeed = 0.8f,
+                                dragYaw = true,
                                 gazeEnabled = false
                             )
                         }
@@ -1621,6 +1632,15 @@ fun ChangeSkinDialog(
                                         }
                                     }
                                 }
+                            }
+
+                            if (account.isLocalAccount()) {
+                                OfflineCapeControls(
+                                    account = account,
+                                    showBackPreview = showBackPreview,
+                                    onTogglePreviewSide = { showBackPreview = !showBackPreview },
+                                    onCapeUpdated = { localCapeRevision++ }
+                                )
                             }
 
                             //仅微软账号支持更改披风

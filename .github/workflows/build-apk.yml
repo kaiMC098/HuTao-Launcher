@@ -198,20 +198,23 @@ jobs:
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
           ./gradlew :LWJGL:buildLwjgl --no-daemon
-          ./gradlew :HuTaoLauncher:assembleDebug -Darch=${{ matrix.arch }} --no-daemon
+          ./gradlew :HuTaoLauncher:assembleRelease -Darch=${{ matrix.arch }} --no-daemon
 
           if [ "${{ matrix.arch }}" = "arm64" ]; then
             ./gradlew :CardGrid:testDebugUnitTest --no-daemon
             ./gradlew :HuTaoLauncher:testDebugUnitTest -Darch=${{ matrix.arch }} --no-daemon \
               --tests "com.hutao.launcher.rust.*" \
               --tests "com.hutao.launcher.upgrade.HuTaoUpdaterTest" \
+              --tests "com.hutao.launcher.game.version.mod.diagnostics.*" \
+              --tests "com.hutao.launcher.game.account.wardrobe.*" \
+              --tests "com.hutao.launcher.game.download.modpack.fixlag.*" \
               --tests "com.hutao.launcher.utils.animation.*" \
               --tests "com.hutao.launcher.utils.logging.*" \
               --tests "com.hutao.launcher.utils.network.TLSSecurityTest" \
               --tests "com.hutao.launcher.utils.device.ArchitectureTest"
           fi
 
-          APK_PATH=$(find HuTaoLauncher/build/outputs/apk -type f -name "*.apk" | head -n 1)
+          APK_PATH=$(find HuTaoLauncher/build/outputs/apk/release -type f -name "*.apk" | head -n 1)
           test -n "$APK_PATH"
           mkdir -p out
           cp "$APK_PATH" "out/HuTao-launcher-${{ matrix.label }}.apk"

@@ -47,4 +47,7 @@ object HuTaoNativeBridge {
 
     @JvmStatic
     external fun nativeApplySocOptimizations(): String
+
+    @JvmStatic
+    external fun nativeAnalyzeModsJson(modsJson: String): String
 }

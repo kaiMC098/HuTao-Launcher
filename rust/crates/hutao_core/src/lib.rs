@@ -1,5 +1,6 @@
 pub mod auth;
 pub mod controls;
+pub mod mod_diagnostics;
 pub mod models;
 pub mod modloaders;
 pub mod profiles;

@@ -250,11 +250,15 @@ android {
         manifestPlaceholders["launcher_name"] = launcherAPPName
     }
 
+    val hasReleaseKeystore = file("zalith_launcher.jks").exists() &&
+        (System.getenv("STORE_PASSWORD")?.isNotBlank() == true || File(rootDir, ".store_password.txt").canRead()) &&
+        (System.getenv("KEY_PASSWORD")?.isNotBlank() == true || File(rootDir, ".key_password.txt").canRead())
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("releaseBuild")
+            signingConfig = signingConfigs.getByName(if (hasReleaseKeystore) "releaseBuild" else "debugBuild")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

@@ -595,17 +595,15 @@ private fun VersionsLayout(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(IntrinsicSize.Min)
                             .padding(all = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         val blur = LauncherSettings.backgroundBlur.state
                         val cardColor = cardColor()
 
                         Surface(
-                            modifier = Modifier
-                                .height(IntrinsicSize.Max)
-                                .then(barShadowModifier),
+                            modifier = Modifier.then(barShadowModifier),
                             color = cardColor,
                             contentColor = onCardColor(),
                             shape = MaterialTheme.shapes.large,
@@ -636,7 +634,6 @@ private fun VersionsLayout(
                         Surface(
                             modifier = Modifier
                                 .weight(1f, fill = false)
-                                .height(IntrinsicSize.Max)
                                 .then(barShadowModifier),
                             color = cardColor,
                             contentColor = onCardColor(),
