@@ -426,10 +426,10 @@ pub fn analyze_mod_diagnostics(input_json: &str) -> Result<String, String> {
             }
             if let Some(targets) = enabled_by_id.get(&cid) {
                 if let Some(target_mod) = targets.first() {
-                    let (a, b) = if src_id <= cid {
-                        (m, *target_mod)
+                    let (a, b): (&InstalledModDescriptor, &InstalledModDescriptor) = if src_id <= cid {
+                        (*m, *target_mod)
                     } else {
-                        (*target_mod, m)
+                        (*target_mod, *m)
                     };
                     let dedup_key = format!("CONF|{}|{}", norm(&a.mod_id), norm(&b.mod_id));
                     if seen_keys.insert(dedup_key) {
