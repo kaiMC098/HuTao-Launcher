@@ -212,8 +212,8 @@ object FixLagSynthesizer {
                             var projectSlug = depProjId
                             for (searcher in searchers) {
                                 runCatching { searcher.getProject(depProjId) }.getOrNull()?.let { proj ->
-                                    projectTitle = proj.title
-                                    projectSlug = proj.slug
+                                    projectTitle = proj.platformTitle()
+                                    projectSlug = proj.platformSlug()
                                 }
                                 if (projectSlug != depProjId) break
                             }
