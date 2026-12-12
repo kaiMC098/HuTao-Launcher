@@ -132,6 +132,21 @@ cargo test --manifest-path rust/Cargo.toml -p hutao_core -p hutao_ui
 
 ---
 
+## Nguồn gốc & ghi công upstream
+
+HuTao-launcher là bản phát triển độc lập từ mã nguồn mở, không phải sản phẩm chính thức của các dự án dưới đây:
+
+| Dự án | Vai trò trong HuTao-launcher | Giấy phép |
+| --- | --- | --- |
+| **Zalith Launcher 2** (MovTery) | Nền launcher Android ban đầu | GPL-3.0 |
+| **PojavLauncher** | Kiến trúc chạy Minecraft Java trên Android | GPL-3.0 |
+| **Hello Minecraft! Launcher (HMCL)** | Một số tiện ích xử lý phiên bản/thư viện | GPL-3.0 |
+| **SDL3 / sdl2-compat** | Cửa sổ và input native | Zlib |
+
+Các tệp kế thừa giữ nguyên thông báo bản quyền gốc. Phần mới hoặc đã sửa đổi thuộc bản quyền HuTao-launcher. Kế hoạch tách dần khỏi mã nguồn gốc nằm tại [docs/UPSTREAM_MIGRATION.md](docs/UPSTREAM_MIGRATION.md).
+
+---
+
 ## Giấy phép & Ghi công
 
 Phát hành theo giấy phép **GNU General Public License v3.0** — xem chi tiết tại tệp [LICENSE](LICENSE).

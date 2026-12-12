@@ -36,6 +36,7 @@ private const val LICENSE_MIT = "MIT License"
 private const val LICENSE_LGPL_3 = "LGPL-3.0 License"
 private const val LICENSE_AGPL_3 = "AGPL-3.0 License"
 private const val LICENSE_BSD_3_CLAUSE = "BSD 3-Clause License"
+private const val LICENSE_GPL_3 = "GPL-3.0 License"
 
 private const val URL_KTOR = "https://ktor.io"
 
@@ -82,5 +83,8 @@ val libraryData = listOf(
     LibraryInfo("SimpleFPEWrapper", "Copyright © 2026 MobileGL-Dev", License(LICENSE_LGPL_3, R.raw.lgpl_3_license), "https://github.com/MobileGL-Dev/SimpleFPEWrapper"),
     LibraryInfo("Terracotta", "Copyright © 2025 Burning_TNT", License(LICENSE_AGPL_3, net.burningtnt.terracotta.R.raw.terracotta_license), "https://github.com/burningtnt/Terracotta"),
     LibraryInfo("tm4e (TextMate for Eclipse)", "Copyright © Eclipse Foundation", License("EPL-2.0 License", R.raw.tm4e_license), "https://github.com/eclipse-tm4e/tm4e"),
-    LibraryInfo("XZ for Java", "Copyright © The XZ for Java authors and contributors", License("0BSD License", R.raw.xz_java_license), "https://tukaani.org/xz/java.html")
+    LibraryInfo("XZ for Java", "Copyright © The XZ for Java authors and contributors", License("0BSD License", R.raw.xz_java_license), "https://tukaani.org/xz/java.html"),
+    LibraryInfo("Zalith Launcher 2", "Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors", License(LICENSE_GPL_3, R.raw.gpl_3_license), "https://github.com/ZalithLauncher"),
+    LibraryInfo("PojavLauncher", "Copyright (C) 2015-2025 PojavLauncherTeam and contributors", License(LICENSE_GPL_3, R.raw.gpl_3_license), "https://github.com/PojavLauncherTeam/PojavLauncher"),
+    LibraryInfo("Hello Minecraft! Launcher (HMCL)", "Copyright (C) 2020 huangyuhui <huanghongxun2008@126.com> and contributors", License(LICENSE_GPL_3, R.raw.gpl_3_license), "https://github.com/HMCL-dev/HMCL")
 )

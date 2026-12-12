@@ -96,7 +96,10 @@ data class RemoteData(
         @SerialName("arch")
         val arch: Arch,
         @SerialName("size")
-        val size: Long = 0L
+        val size: Long = 0L,
+        /** Optional SHA-256 digest ("sha256:<hex>") used to verify the download. */
+        @SerialName("sha256")
+        val sha256: String? = null
     ) {
         @Serializable
         enum class Arch {

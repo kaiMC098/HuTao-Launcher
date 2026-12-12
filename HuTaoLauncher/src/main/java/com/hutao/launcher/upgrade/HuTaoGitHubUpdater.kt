@@ -8,6 +8,9 @@ package com.hutao.launcher.upgrade
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
@@ -28,6 +31,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.io.File
+import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -62,7 +66,10 @@ data class GitHubAssetDto(
     @SerialName("browser_download_url")
     val browserDownloadUrl: String,
     @SerialName("content_type")
-    val contentType: String? = null
+    val contentType: String? = null,
+    /** GitHub-provided digest, e.g. "sha256:abcdef..." */
+    @SerialName("digest")
+    val digest: String? = null
 )
 
 object HuTaoGitHubUpdater {
@@ -114,7 +121,8 @@ object HuTaoGitHubUpdater {
                     fileName = asset.name,
                     uri = asset.browserDownloadUrl,
                     arch = detectArchFromAssetName(asset.name),
-                    size = asset.size
+                    size = asset.size,
+                    sha256 = asset.digest
                 )
             }
 
@@ -175,8 +183,11 @@ object HuTaoGitHubUpdater {
         onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit
     ): File = withContext(Dispatchers.IO) {
         val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
-        val targetFile = File(updatesDir, file.fileName)
-        val partFile = File(updatesDir, "${file.fileName}.part")
+        // Asset names come from a remote API: never let them escape the cache dir.
+        val safeFileName = file.fileName.substringAfterLast('/').substringAfterLast('\\')
+            .ifBlank { "update.apk" }
+        val targetFile = File(updatesDir, safeFileName)
+        val partFile = File(updatesDir, "$safeFileName.part")
         if (partFile.exists()) partFile.delete()
 
         val client = createOkHttpClientBuilder { builder ->
@@ -194,6 +205,12 @@ object HuTaoGitHubUpdater {
 
         var downloaded = 0L
         var totalBytes = file.size.coerceAtLeast(0L)
+        val expectedSha256 = file.sha256
+            ?.trim()
+            ?.removePrefix("sha256:")
+            ?.lowercase()
+            ?.takeIf { it.isNotEmpty() }
+        val digest = MessageDigest.getInstance("SHA-256")
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
                 throw IllegalStateException("HTTP ${response.code} ${response.message}")
@@ -211,6 +228,7 @@ object HuTaoGitHubUpdater {
                         val read = input.read(buffer)
                         if (read == -1) break
                         output.write(buffer, 0, read)
+                        digest.update(buffer, 0, read)
                         downloaded += read
                         onProgress(downloaded, totalBytes)
                     }
@@ -219,6 +237,12 @@ object HuTaoGitHubUpdater {
             }
         }
         check(partFile.exists() && partFile.length() > 0L) { "Downloaded APK file is empty" }
+        if (expectedSha256 != null) {
+            val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
+            check(actualSha256 == expectedSha256) {
+                "APK checksum mismatch: expected $expectedSha256, got $actualSha256"
+            }
+        }
         if (targetFile.exists()) targetFile.delete()
         check(partFile.renameTo(targetFile)) { "Failed to finalize APK file" }
         onProgress(targetFile.length(), targetFile.length())
@@ -229,6 +253,9 @@ object HuTaoGitHubUpdater {
      * @return true if the package installer activity was launched, false if redirected to unknown-sources permission settings.
      */
     fun installApk(context: Context, apkFile: File): Boolean {
+        check(isSignedBySameKey(context, apkFile)) {
+            "Refusing to install update: APK signer does not match the installed app"
+        }
         if (!context.packageManager.canRequestPackageInstalls()) {
             val permissionIntent = Intent(
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -250,5 +277,36 @@ object HuTaoGitHubUpdater {
         }
         context.startActivity(installIntent)
         return true
+    }
+
+    /**
+     * The update replaces the installed app, so Android requires the same
+     * signer. Checking it here gives a clear error instead of a failed install.
+     */
+    @Suppress("DEPRECATION")
+    private fun isSignedBySameKey(context: Context, apkFile: File): Boolean {
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            PackageManager.GET_SIGNATURES
+        }
+        val packageManager = context.packageManager
+        val archiveInfo = packageManager.getPackageArchiveInfo(apkFile.absolutePath, flags) ?: return false
+        val selfInfo = packageManager.getPackageInfo(context.packageName, flags) ?: return false
+        val archiveSigners = signersOf(archiveInfo)
+        val selfSigners = signersOf(selfInfo)
+        if (archiveSigners.isEmpty() || selfSigners.isEmpty()) return false
+        return archiveSigners.any { apkSigner ->
+            selfSigners.any { installedSigner -> apkSigner.contentEquals(installedSigner) }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun signersOf(info: PackageInfo): List<ByteArray> {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.signingInfo?.apkContentsSigners?.map { it.toByteArray() }.orEmpty()
+        } else {
+            info.signatures?.map { it.toByteArray() }.orEmpty()
+        }
     }
 }

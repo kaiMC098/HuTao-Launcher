@@ -130,6 +130,10 @@ jobs:
       HUTAO_RELEASE_TAG: ${{ needs.resolve-meta.outputs.release_tag }}
       HUTAO_VERSION_CODE: ${{ needs.resolve-meta.outputs.version_code }}
       HUTAO_VERSION_NAME: ${{ needs.resolve-meta.outputs.version_name }}
+      # When these repository secrets exist, release APKs are signed with the
+      # release keystore instead of falling back to the public debug key.
+      STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -211,7 +215,8 @@ jobs:
               --tests "com.hutao.launcher.utils.animation.*" \
               --tests "com.hutao.launcher.utils.logging.*" \
               --tests "com.hutao.launcher.utils.network.TLSSecurityTest" \
-              --tests "com.hutao.launcher.utils.device.ArchitectureTest"
+              --tests "com.hutao.launcher.utils.device.ArchitectureTest" \
+              --tests "com.hutao.launcher.game.version.mod.ModLaunchGuardTest"
           fi
 
           APK_PATH=$(find HuTaoLauncher/build/outputs/apk/release -type f -name "*.apk" | head -n 1)
