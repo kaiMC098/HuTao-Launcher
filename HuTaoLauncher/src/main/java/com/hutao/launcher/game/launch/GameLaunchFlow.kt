@@ -56,6 +56,7 @@ import com.hutao.launcher.game.versioninfo.models.GameManifest
 import com.hutao.launcher.ui.activities.runGame
 import com.hutao.launcher.ui.androidText
 import com.hutao.launcher.utils.GSON
+import com.hutao.launcher.utils.logging.Logger
 import com.hutao.launcher.utils.network.isNetworkAvailable
 import com.hutao.launcher.utils.string.getMessageOrToString
 import com.hutao.launcher.viewmodel.ErrorViewModel
