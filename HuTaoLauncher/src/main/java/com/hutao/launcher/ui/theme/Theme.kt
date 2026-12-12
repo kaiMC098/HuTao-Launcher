@@ -620,6 +620,11 @@ fun HuTaoLauncherTheme(
                 if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             }
 
+            // HuTao brand theme (Pyro Crimson & Amber Gold) - the redesigned default.
+            colorTheme == ColorThemeType.EMBERMIRE -> {
+                if (darkTheme) huTaoBrandDark else huTaoBrandLight
+            }
+
             darkTheme -> when (colorTheme) {
                 ColorThemeType.EMBERMIRE -> embermireDark
                 ColorThemeType.VELVET_ROSE -> velvetRoseDark

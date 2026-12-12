@@ -66,6 +66,7 @@ fun KeyEventEdit(
     contentColor: Color = onItemColor(),
 ) {
     var showKeyboard by remember { mutableStateOf(false) }
+    var addToggleKey by remember { mutableStateOf(false) }
     val scrollState = rememberLazyListState()
 
     LazyColumn(
@@ -84,6 +85,22 @@ fun KeyEventEdit(
                 modifier = Modifier.fillMaxWidth(),
                 title = stringResource(R.string.control_editor_edit_event_key_new),
                 onClick = {
+                    addToggleKey = false
+                    showKeyboard = true
+                },
+                color = containerColor,
+                contentColor = contentColor,
+                showArrow = false
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        item {
+            InfoLayoutTextItem(
+                modifier = Modifier.fillMaxWidth(),
+                title = stringResource(R.string.control_editor_edit_event_key_toggle_new),
+                onClick = {
+                    addToggleKey = true
                     showKeyboard = true
                 },
                 color = containerColor,
@@ -94,7 +111,9 @@ fun KeyEventEdit(
         }
 
         items(
-            provider.clickEvents.filter { it.type == ClickEvent.Type.Key }
+            provider.clickEvents.filter {
+                it.type == ClickEvent.Type.Key || it.type == ClickEvent.Type.ToggleKey
+            }
         ) { event ->
             EditKeyItem(
                 modifier = Modifier.fillMaxWidth(),
@@ -115,7 +134,10 @@ fun KeyEventEdit(
             },
             isTapMode = true,
             onTap = { selectedKey ->
-                val event = ClickEvent(type = ClickEvent.Type.Key, key = selectedKey)
+                val event = ClickEvent(
+                    type = if (addToggleKey) ClickEvent.Type.ToggleKey else ClickEvent.Type.Key,
+                    key = selectedKey
+                )
                 provider.onAddEvent(event)
                 showKeyboard = false
             }
@@ -132,6 +154,11 @@ private fun EditKeyItem(
     contentColor: Color = onItemColor(),
 ) {
     val name = remember(keyEvent.key) { ControlEventKeyName.getNameByKey(keyEvent.key) }
+    val valueLabel = if (keyEvent.type == ClickEvent.Type.ToggleKey) {
+        R.string.control_editor_edit_event_key_toggle_value
+    } else {
+        R.string.control_editor_edit_event_key_value
+    }
 
     InfoLayoutItem(
         modifier = modifier,
@@ -146,7 +173,7 @@ private fun EditKeyItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             MarqueeText(
-                text = stringResource(R.string.control_editor_edit_event_key_value, name ?: keyEvent.key),
+                text = stringResource(valueLabel, name ?: keyEvent.key),
                 style = MaterialTheme.typography.bodyMedium
             )
         }

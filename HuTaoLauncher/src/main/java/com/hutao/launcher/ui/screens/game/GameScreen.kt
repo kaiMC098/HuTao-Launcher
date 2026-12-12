@@ -291,6 +291,21 @@ private class GameViewModel(
         onKeyEvent(event, pressed)
     }
 
+    /** 由「切换按键」控件保持按下的按键集合 */
+    private val toggledKeys = mutableSetOf<String>()
+
+    /** 释放所有由切换控件保持的按键（退出游戏 / 重新加载布局时调用） */
+    fun releaseToggledKeys() {
+        toggledKeys.toList().forEach { key ->
+            lwjglEvent(
+                eventKey = key,
+                isMouse = key.startsWith("GLFW_MOUSE_", false),
+                isPressed = false
+            )
+        }
+        toggledKeys.clear()
+    }
+
     /** 处理控制布局类点击事件 */
     fun onKeyEvent(event: ClickEvent, pressed: Boolean) {
         val key = event.key
@@ -301,6 +316,17 @@ private class GameViewModel(
                     isMouse = key.startsWith("GLFW_MOUSE_", false),
                     isPressed = pressed
                 )
+            }
+            ClickEvent.Type.ToggleKey -> {
+                // 只在按下时处理：松手不能撤销切换状态
+                if (!pressed) return
+                val wasHeld = key in toggledKeys
+                lwjglEvent(
+                    eventKey = key,
+                    isMouse = key.startsWith("GLFW_MOUSE_", false),
+                    isPressed = !wasHeld
+                )
+                if (wasHeld) toggledKeys.remove(key) else toggledKeys.add(key)
             }
             ClickEvent.Type.LauncherEvent -> {
                 launcherEvent(
@@ -400,6 +426,7 @@ private class GameViewModel(
         mouseScrollUpEvent.cancel()
         mouseScrollDownEvent.cancel()
         gameTextSender.cancel()
+        releaseToggledKeys()
         onChangeTextInputMode(TextInputMode.DISABLE)
         moveOnlyPointers.clear()
         occupiedPointers.clear()

@@ -131,7 +131,7 @@
     <!-- Option of the theme color setting in launcher settings -->
     <string name="theme_color_dynamic">Dynamic (Android 12+)</string>
     <!-- Option of the theme color setting in launcher settings -->
-    <string name="theme_color_embermire">Embermire</string>
+    <string name="theme_color_embermire">Pyro Crimson</string>
     <!-- Option of the theme color setting in launcher settings -->
     <string name="theme_color_velvet_rose">Velvet Rose</string>
     <!-- Option of the theme color setting in launcher settings -->
@@ -2492,8 +2492,12 @@
     <string name="control_editor_edit_event_key">Key</string>
     <!-- Item in the events tab that opens the keyboard to add a new trigger -->
     <string name="control_editor_edit_event_key_new">Add New Trigger Key Value</string>
+    <!-- Item in the events tab that opens the keyboard to add a toggle (press once to hold, again to release) -->
+    <string name="control_editor_edit_event_key_toggle_new">Add Toggle Key Value</string>
     <!-- List entry of a keyboard trigger in the event editor; %s is the trigger name -->
     <string name="control_editor_edit_event_key_value">Trigger Key Value: %s</string>
+    <!-- List entry of a toggle-key trigger; %s is the trigger name -->
+    <string name="control_editor_edit_event_key_toggle_value">Toggle Key Value: %s</string>
     <!-- Switch in the basic events tab, the control triggers on swipe -->
     <string name="control_editor_edit_event_swipple">Swipe Trigger</string>
     <!-- Switch in the basic events tab, touches on this control also move the game cursor -->

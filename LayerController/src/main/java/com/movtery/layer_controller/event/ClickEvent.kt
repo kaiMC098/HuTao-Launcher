@@ -43,6 +43,13 @@ data class ClickEvent(
         Key,
 
         /**
+         * Press to toggle a held key: first tap presses, second tap releases.
+         * Useful for sprint/sneak/zoom without keeping a finger on screen.
+         */
+        @SerialName("toggle_key")
+        ToggleKey,
+
+        /**
          * 点击触发启动器事件
          */
         @SerialName("launcher_event")
