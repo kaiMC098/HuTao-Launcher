@@ -50,6 +50,7 @@ import com.hutao.launcher.game.version.installed.hasVulkanBackend
 import com.hutao.launcher.game.version.installed.utils.isBiggerVer
 import com.hutao.launcher.game.version.installed.utils.isLowerVer
 import com.hutao.launcher.game.version.mod.AllModReader
+import com.hutao.launcher.game.version.mod.ModLaunchGuard
 import com.hutao.launcher.game.version.mod.isEnabled
 import com.hutao.launcher.game.versioninfo.models.GameManifest
 import com.hutao.launcher.ui.activities.runGame
@@ -77,6 +78,8 @@ private class LaunchCheckFailed(
 
 /** 用户在渲染器不兼容确认框选择取消时抛出 */
 private class LaunchRendererDeclined : RuntimeException("Launch declined at renderer compatibility check")
+
+private const val TAG = "GameLaunchFlow"
 
 
 /**
@@ -328,6 +331,16 @@ class GameLaunchFlow(scope: CoroutineScope) {
     private suspend fun checkMods(version: Version): GameManifest? {
         val modsDir = VersionFolders.MOD.getDir(version.getGameDir())
         val mods = AllModReader(modsDir).readAllLocals()
+
+        // Fail fast with an actionable message instead of letting the renderer
+        // crash later (duplicate renderers, OptiFine + Sodium, duplicated mods...).
+        val blockingConflicts = ModLaunchGuard.findBlockingConflicts(mods)
+        if (blockingConflicts.isNotEmpty()) {
+            val message = ModLaunchGuard.describe(blockingConflicts)
+            Logger.error(TAG, message)
+            throw IllegalStateException(message)
+        }
+
         version.fpeEmulatorModDetected = detectFpeEmulatorMods(mods)
 
         if (mods.any { it.id == "touchcontroller" && it.file.isEnabled() }) {

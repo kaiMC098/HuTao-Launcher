@@ -87,3 +87,28 @@ fun Long.bytesToMB(decimals: Int = 2, roundDown: Boolean = false): Double {
         BigDecimal(megaBytes).setScale(decimals, roundingMode).toDouble()
     }
 }
+
+/**
+ * 根据已启用的模组数量给出建议的 JVM 堆大小。
+ *
+ * 每个模组都会增加元数据、纹理与类加载器占用；堆太小是模组较多时
+ * 渲染器/GL 上下文初始化失败的常见原因。该函数只会调高、不会调低
+ * 用户的设置，并且不会超过设备实际能给游戏的安全上限。
+ *
+ * @param currentMb 当前配置（或全局默认）的堆大小
+ * @return 建议实际使用的堆大小（MB）
+ */
+fun recommendRamForModCount(context: Context, modCount: Int, currentMb: Int): Int {
+    val extra = when {
+        modCount >= 200 -> 2048
+        modCount >= 120 -> 1536
+        modCount >= 60 -> 768
+        modCount >= 25 -> 384
+        else -> 0
+    }
+    if (extra == 0) return currentMb
+    val deviceTotalMb = getTotalMemory(context).bytesToMB(0).toInt()
+    val safeCap = minOf(getMaxMemoryForSettings(context), (deviceTotalMb * 0.6f).toInt())
+    // Never return less than the user's current setting.
+    return maxOf(currentMb, minOf(currentMb + extra, safeCap))
+}

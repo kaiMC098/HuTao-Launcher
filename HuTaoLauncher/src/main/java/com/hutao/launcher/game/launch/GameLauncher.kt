@@ -50,6 +50,7 @@ import com.hutao.launcher.game.renderer.prepareRendererLaunchConfig
 import com.hutao.launcher.game.support.touch_controller.ControllerProxy
 import com.hutao.launcher.game.version.installed.GraphicsApi
 import com.hutao.launcher.game.version.installed.Version
+import com.hutao.launcher.game.version.installed.VersionFolders
 import com.hutao.launcher.game.version.installed.VersionInfoParser
 import com.hutao.launcher.game.version.installed.utils.isLowerVer
 import com.hutao.launcher.game.versioninfo.models.GameManifest
@@ -61,6 +62,7 @@ import com.hutao.launcher.utils.device.Architecture
 import com.hutao.launcher.utils.file.child
 import com.hutao.launcher.utils.file.ensureDirectorySilently
 import com.hutao.launcher.utils.logging.Logger
+import com.hutao.launcher.utils.platform.recommendRamForModCount
 import com.hutao.launcher.utils.string.isEqualTo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -247,7 +249,18 @@ class GameLauncher(
     }
 
     override fun progressFinalUserArgs(args: MutableList<String>, ramAllocation: Int) {
-        super.progressFinalUserArgs(args, version.getRamAllocation(activity))
+        // Large mod sets need more heap: an undersized heap is a common cause of
+        // renderer/GL-context failures at startup. Never lowers the user setting.
+        val configuredRam = version.getRamAllocation(activity)
+        val modCount = VersionFolders.MOD.getDir(version.getGameDir())
+            .listFiles()
+            ?.count { it.isFile && it.name.endsWith(".jar", ignoreCase = true) }
+            ?: 0
+        val effectiveRam = recommendRamForModCount(activity, modCount, configuredRam)
+        if (effectiveRam > configuredRam) {
+            Logger.info(TAG, "Using ${effectiveRam}MB heap for $modCount mods (configured: ${configuredRam}MB)")
+        }
+        super.progressFinalUserArgs(args, effectiveRam)
         if (Renderers.isCurrentRendererValid()) {
             args.add("-Dorg.lwjgl.opengl.libname=${getGameRendererLibrary(version, configuredRenderer)}")
         }

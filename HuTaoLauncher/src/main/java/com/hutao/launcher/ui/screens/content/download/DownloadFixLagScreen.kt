@@ -46,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -68,6 +67,7 @@ import com.hutao.launcher.game.download.modpack.fixlag.SynthesizedFixLagPlan
 import com.hutao.launcher.game.version.installed.Version
 import com.hutao.launcher.game.version.installed.VersionsManager
 import com.hutao.launcher.game.version.mod.diagnostics.DiagnosticIssueKind
+import com.hutao.launcher.game.version.mod.diagnostics.DiagnosticSeverity
 import com.hutao.launcher.ui.AndroidStringText
 import com.hutao.launcher.ui.androidText
 import com.hutao.launcher.ui.base.BaseScreen
@@ -167,7 +167,7 @@ private class DownloadFixLagViewModel : ViewModel() {
             mcVersion = current.mcVersion,
             loader = current.loader,
             existingInstalledMods = current.existingInstalledMods,
-            selectedMods = updatedMods.filter { it.selected }
+            planMods = updatedMods
         )
         plan = current.copy(mods = updatedMods, diagnostics = diagnostics)
     }
@@ -185,7 +185,7 @@ private class DownloadFixLagViewModel : ViewModel() {
             mcVersion = current.mcVersion,
             loader = current.loader,
             existingInstalledMods = current.existingInstalledMods,
-            selectedMods = updatedMods.filter { it.selected }
+            planMods = updatedMods
         )
         plan = current.copy(mods = updatedMods, diagnostics = diagnostics)
     }
@@ -209,6 +209,7 @@ private class DownloadFixLagViewModel : ViewModel() {
                 return
             }
             FixLagSynthesizer.installModsIntoVersion(
+                context = context,
                 targetVersion = existing,
                 selectedMods = selectedMods,
                 applyFpsOptions = applyFpsOptions,
@@ -267,6 +268,7 @@ private class DownloadFixLagViewModel : ViewModel() {
                             eventViewModel.sendKeepScreen(false)
                             if (installedVer != null) {
                                 FixLagSynthesizer.installModsIntoVersion(
+                                    context = context,
                                     targetVersion = installedVer,
                                     selectedMods = selectedMods,
                                     applyFpsOptions = applyFpsOptions,
@@ -659,9 +661,16 @@ fun DownloadFixLagScreen(
 
                         if (currentPlan != null) {
                             val selectedCount = currentPlan.mods.count { it.selected }
+                            // Real conflicts (not missing dependencies, which the installer resolves)
+                            // must be fixed before installing: they are exactly what crashes renderers.
+                            val hasBlockingConflict = currentPlan.diagnostics.issues.any { issue ->
+                                issue.severity == DiagnosticSeverity.ERROR &&
+                                    (issue.kind == DiagnosticIssueKind.MOD_CONFLICT ||
+                                        issue.kind == DiagnosticIssueKind.DUPLICATE_MOD)
+                            }
                             Button(
                                 enabled = !vm.isSynthesizing && !vm.isResolvingLoader &&
-                                    vm.activeInstaller == null && selectedCount > 0,
+                                    vm.activeInstaller == null && selectedCount > 0 && !hasBlockingConflict,
                                 onClick = { vm.installPlan(context, eventViewModel, submitError) }
                             ) {
                                 if (vm.isResolvingLoader) {
@@ -691,7 +700,7 @@ fun DownloadFixLagScreen(
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
-                            color = if (clean) Color(0xFF1F4D2E) else MaterialTheme.colorScheme.errorContainer
+                            color = if (clean) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer
                         ) {
                             Column(
                                 modifier = Modifier.padding(10.dp),
@@ -705,7 +714,7 @@ fun DownloadFixLagScreen(
                                         modifier = Modifier.size(16.dp),
                                         painter = painterResource(if (clean) R.drawable.ic_check else R.drawable.ic_warning_filled),
                                         contentDescription = null,
-                                        tint = if (clean) Color(0xFF81C784) else MaterialTheme.colorScheme.error
+                                        tint = if (clean) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error
                                     )
                                     Text(
                                         text = if (clean) {
@@ -715,7 +724,7 @@ fun DownloadFixLagScreen(
                                         },
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = if (clean) Color(0xFFE8F5E9) else MaterialTheme.colorScheme.onErrorContainer
+                                        color = if (clean) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer
                                     )
                                 }
 
@@ -791,7 +800,7 @@ fun DownloadFixLagScreen(
                                 ) {
                                     items(
                                         items = currentPlan.mods,
-                                        key = { it.projectId }
+                                        key = { "${it.projectId}@${it.fileName}" }
                                     ) { mod ->
                                         FixLagModRow(
                                             mod = mod,
